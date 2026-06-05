@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>忍者杀手TRPG人物卡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap');
+        body{font-family:'Noto Serif SC','SimSun',serif;background:#030d05;color:#22c55e;text-shadow:0 0 2px rgba(34,197,94,0.5);margin:0;overflow-x:hidden;
+            background-image:linear-gradient(rgba(0,50,0,0.1)50%,rgba(0,0,0,0.25)50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06));background-size:100% 3px,3px 100%;}
+        .lcd{font-family:'Share Tech Mono',monospace;letter-spacing:0.5px;}
+        h1,h2,h3{color:#f97316;text-shadow:0 0 4px rgba(249,115,22,0.6);}
+        .crt::before{content:" ";display:block;position:fixed;top:0;left:0;bottom:0;right:0;background:linear-gradient(rgba(18,16,16,0)50%,rgba(0,0,0,0.25)50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06));z-index:999;background-size:100% 2px,3px 100%;pointer-events:none;}
+        .panel{border:1px solid #166534;background:rgba(3,20,5,0.85);box-shadow:inset 0 0 10px rgba(22,101,52,0.5);}
+        .input-cyb{background:#000;border:1px solid #22c55e;color:#4ade80;outline:none;padding:0.25rem 0.5rem;font-family:'Noto Serif SC',serif;}
+        .input-cyb.lcd{font-family:'Share Tech Mono',monospace;}
+        .input-cyb:focus{border-color:#f97316;box-shadow:0 0 5px #f97316;}
+        .input-cyb:disabled{opacity:0.35;cursor:not-allowed;}
+        .btn-cyb{background:#14532d;border:1px solid #22c55e;color:#bbf7d0;padding:0.25rem 0.75rem;cursor:pointer;text-shadow:0 0 2px #4ade80;transition:all 0.2s;}
+        .btn-cyb:hover{background:#166534;border-color:#4ade80;color:#fff;}
+        .btn-action{background:#9a3412;border-color:#f97316;color:#ffedd5;text-shadow:0 0 2px #fdba74;}
+        .btn-action:hover{background:#c2410c;}
+        .btn-danger{background:#7f1d1d;border-color:#ef4444;color:#fca5a5;}
+        .btn-danger:hover{background:#991b1b;}
+        .output-box{font-family:'Noto Serif SC',serif;white-space:pre-wrap;line-height:1.6;background:#000;border:1px dashed #22c55e;padding:1rem;color:#4ade80;}
+        ::-webkit-scrollbar{width:8px;}::-webkit-scrollbar-track{background:#020617;}::-webkit-scrollbar-thumb{background:#166534;}::-webkit-scrollbar-thumb:hover{background:#22c55e;}
+        .blinking-cursor{animation:blink 1s step-start infinite;}@keyframes blink{50%{opacity:0;}}
+        .slot-menu{position:absolute;top:100%;left:0;z-index:50;width:22rem;max-height:18rem;overflow-y:auto;border:1px solid #22c55e;background:#050f05;}
+        .slot-item{display:flex;align-items:center;padding:0.3rem 0.5rem;border-bottom:1px solid #0a1a0a;cursor:pointer;transition:background 0.15s;}
+        .slot-item:hover{background:#14532d;}
+        .slot-item.active{background:#166534;border-left:2px solid #f97316;}
+        .uneq-tag{font-size:0.6rem;color:#f59e0b;border:1px solid #92400e;padding:0 0.2rem;margin-left:0.3rem;border-radius:2px;}
+        .locked-slot{opacity:0.4;font-size:0.65rem;color:#ef4444;padding:0.2rem 0.5rem;border:1px dashed #7f1d1d;}
+        .body-part-section{border-left:2px solid #166534;padding-left:0.5rem;margin-bottom:0.5rem;}
+        .warn-text{color:#ef4444;font-size:0.6rem;}
+        .forced-skill{background:rgba(127,29,29,0.3);border:1px dashed #b91c1c;padding:0.2rem 0.5rem;margin-bottom:0.25rem;border-radius:0.15rem;}
+        .choice-opt{margin-left:1rem;padding:0.15rem 0.4rem;font-size:0.65rem;border-left:2px solid #f97316;}
+        .growth-note{font-size:0.55rem;color:#a78bfa;margin-top:0.1rem;}
+        .cond-fail{color:#ef4444 !important;opacity:0.5;}
+    </style>
+</head>
+<body class="crt min-h-screen text-sm">
+<div id="app" class="max-w-6xl mx-auto p-4 relative z-10">
+
+    <!-- HEADER -->
+    <header class="flex flex-col md:flex-row justify-between items-center mb-5 pb-2 border-b-2 border-green-800">
+        <h1 class="text-2xl font-bold tracking-widest uppercase">>> 忍者杀手TRPG人物卡</h1>
+        <div class="flex items-center space-x-2 mt-3 md:mt-0 flex-wrap gap-y-2">
+            <label class="flex items-center space-x-1 cursor-pointer text-xs border border-yellow-700 bg-yellow-900/30 px-2 py-1 rounded" title="无视所有前提条件、技能槽限制、术槽限制、记忆槽限制和点数上限">
+                <input type="checkbox" v-model="char.noLimitMode" class="accent-yellow-500">
+                <span class="text-yellow-400 font-bold">无限制</span>
+            </label>
+            <div class="relative">
+                <button @click="showSaveMenu=!showSaveMenu" class="btn-cyb lcd text-xs min-w-[14rem] text-left flex items-center">
+                    <img v-if="slotPreviews[currentSlot]?.image" :src="slotPreviews[currentSlot].image" class="w-[20px] h-[20px] mr-2 border border-green-600 shrink-0">
+                    <span class="truncate">SLOT {{currentSlot+1}}: {{slotPreviews[currentSlot]?.name||'(空)'}}</span>
+                    <span class="ml-auto pl-2">▼</span>
+                </button>
+                <div v-show="showSaveMenu" class="slot-menu" @mouseleave="showSaveMenu=false">
+                    <div v-for="n in 50" :key="n" :class="['slot-item',{active:currentSlot===n-1}]" @click="selectSlot(n-1)">
+                        <img v-if="slotPreviews[n-1]?.image" :src="slotPreviews[n-1].image" class="w-[24px] h-[24px] mr-2 border border-green-800 shrink-0">
+                        <div v-else class="w-[24px] h-[24px] mr-2 border border-green-900 flex items-center justify-center text-green-900 text-[8px] shrink-0">--</div>
+                        <span class="lcd text-[10px] text-green-700 mr-1">{{n}}</span>
+                        <span class="truncate text-xs flex-1">{{slotPreviews[n-1]?.name||'(空)'}}</span>
+                        <button v-if="slotPreviews[n-1]?.name" @click.stop="deleteSlot(n-1)" class="text-red-600 hover:text-red-400 text-[10px] ml-1 px-1 shrink-0" title="删除存档">DEL</button>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-cyb text-xs" @click="saveData">SAVE</button>
+            <button class="btn-danger text-xs" @click="deleteSlot(currentSlot)">DEL</button>
+            <button class="btn-cyb btn-action text-xs" @click="fetchDB" title="從伺服器同步資料庫">同步DB</button>
+            <span v-if="saveMsg" class="text-orange-500 font-bold text-xs ml-1">{{saveMsg}}</span>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <!-- LEFT: Input Forms -->
+        <div class="md:col-span-8 space-y-4">
+
+            <!-- == 基本信息 == -->
+            <div class="panel p-4">
+                <h2 class="text-base mb-3 pb-1 border-b border-green-900 border-dashed">::: 基本信息</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3 items-end">
+                    <div class="col-span-2"><label class="block text-green-700 text-xs mb-1">忍者名称</label><input v-model="char.name" class="input-cyb w-full !text-orange-400 font-bold"></div>
+                    <div><label class="block text-green-700 text-xs mb-1">名声</label><input v-model.number="char.fame" type="number" class="input-cyb lcd w-full"></div>
+                    <div><label class="block text-green-700 text-xs mb-1">万札</label><input v-model.number="char.manza" type="number" class="input-cyb lcd w-full"></div>
+                    <div><label class="block text-green-700 text-xs mb-1">所属</label><select v-model="char.affiliation" class="input-cyb w-full"><option value="">--</option><option v-for="a in db.backgrounds.affiliation" :value="a.id">{{a.name}}</option></select></div>
+                    <div><label class="block text-green-700 text-xs mb-1">出身</label><select v-model="char.origin" class="input-cyb w-full"><option value="">--</option><option v-for="o in db.backgrounds.origin" :value="o.id">{{o.name}}</option></select></div>
+                    <div class="relative"><label class="block text-green-700 text-xs mb-1">DKK</label>
+                        <input v-model.number="char.dkk" type="number" class="input-cyb lcd w-full" :disabled="char.karmaGood">
+                        <label v-if="char.dkk===0" class="absolute top-0 right-0 flex items-center space-x-1 cursor-pointer text-orange-400 text-[10px] mt-0.5"><input type="checkbox" v-model="char.karmaGood" class="accent-orange-500"><span>业善</span></label></div>
+                </div>
+                <div class="mb-3"><label class="block text-green-700 text-xs mb-1">背景描述</label><textarea v-model="char.background" class="input-cyb w-full" rows="2"></textarea></div>
+                <div class="mb-3">
+                    <div class="flex items-center justify-between mb-1"><label class="text-green-700 text-xs">友情</label><button class="btn-cyb text-[10px] px-2 py-0" @click="char.friendships.push({name:'',lv:1})">+</button></div>
+                    <div v-for="(f,i) in char.friendships" class="flex space-x-2 mb-1">
+                        <input v-model="f.name" class="input-cyb flex-1 text-xs" placeholder="对象"><span class="lcd text-green-600 text-xs self-center">LV</span>
+                        <input v-model.number="f.lv" type="number" class="input-cyb lcd w-12 text-xs"><button @click="char.friendships.splice(i,1)" class="text-red-500 px-1 text-xs">X</button></div>
+                </div>
+                <div class="flex items-start space-x-3 border-t border-green-900 border-dashed pt-3">
+                    <label class="flex items-center space-x-1 cursor-pointer text-xs"><input type="checkbox" v-model="char.useImage" class="accent-green-500"><span>人物形象</span></label>
+                    <div v-if="char.useImage" class="flex items-center space-x-2">
+                        <input type="file" @change="handleImage" accept="image/*" class="input-cyb text-[10px] w-40">
+                        <div class="w-[50px] h-[50px] border border-green-600 bg-black overflow-hidden shrink-0"><img v-if="char.image" :src="char.image" class="w-full h-full object-cover"><span v-else class="text-gray-700 text-[8px] flex items-center justify-center h-full">IMG</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- == 基础属性 == -->
+            <div class="panel p-4">
+                <div class="flex justify-between items-end mb-3 border-b border-green-900 border-dashed pb-1">
+                    <h2 class="text-base">::: 基础属性</h2>
+                    <div class="lcd text-sm" :class="statTotal>40&&!char.noLimitMode?'text-red-500 font-bold':'text-orange-400 font-bold'">合计: {{statTotal}} <span class="text-[10px] text-green-700">(术×2)</span><span v-if="statTotal>40&&!char.noLimitMode" class="text-red-500 text-[10px] ml-2">⚠ 超出上限40!</span></div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <div class="text-center"><label class="block text-green-700 text-xs mb-1">空手道</label><input v-model.number="char.stats.karate" type="number" :max="char.noLimitMode?undefined:18" min="0" class="input-cyb lcd text-center text-lg font-bold w-full"></div>
+                    <div class="text-center"><label class="block text-green-700 text-xs mb-1">脑神经</label><input v-model.number="char.stats.neuro" type="number" :max="char.noLimitMode?undefined:18" min="0" class="input-cyb lcd text-center text-lg font-bold w-full"></div>
+                    <div class="text-center"><label class="block text-green-700 text-xs mb-1">本领</label><input v-model.number="char.stats.skill" type="number" :max="char.noLimitMode?undefined:18" min="0" class="input-cyb lcd text-center text-lg font-bold w-full"></div>
+                    <div class="text-center"><label class="block text-orange-500 text-xs mb-1">术</label><input v-model.number="char.stats.jutsu" type="number" :max="char.noLimitMode?undefined:7" min="0" class="input-cyb lcd text-center text-lg font-bold w-full !border-orange-500 !text-orange-400"></div>
+                    <div v-if="char.stats.jutsu>0" class="text-center"><label class="block text-orange-500 text-xs mb-1">术系</label>
+                        <select v-model="char.jutsuSystem" class="input-cyb !border-orange-500 w-full text-[10px]"><option value="">--无--</option><option v-for="j in db.skills.jutsuSystem" :value="j.id">{{j.name}}</option></select></div>
+                </div>
+            </div>
+
+            <!-- == 装备与槽位 == -->
+            <div class="panel p-4">
+                <h2 class="text-base mb-3 pb-1 border-b border-green-900 border-dashed">::: 装备与槽位</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-5 gap-y-3">
+
+                    <!-- 圣遗物 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1"><label class="text-green-700 text-xs">圣遗物</label><button class="btn-cyb text-[10px] px-2 py-0" @click="char.equipment.relic.push({id:'',unequipped:false})">+</button></div>
+                        <div v-for="(item,i) in char.equipment.relic" class="flex items-center space-x-1 mb-1">
+                            <select v-model="item.id" class="input-cyb flex-1 text-[11px]"><option value="">--</option><option v-for="o in relicOptions" :value="o.id" :disabled="o._condFail" :class="{'cond-fail':o._condFail}">{{o.name}}{{o._condFail?' [未满足]':''}}</option></select>
+                            <label v-if="item.id" class="flex items-center cursor-pointer shrink-0"><input type="checkbox" v-model="item.unequipped" class="accent-orange-500"><span class="uneq-tag">未装备</span></label>
+                            <button @click="char.equipment.relic.splice(i,1)" class="text-red-500 px-1 text-xs shrink-0">X</button>
+                        </div>
+                    </div>
+
+                    <!-- 装备 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1"><label class="text-green-700 text-xs">装备</label><button class="btn-cyb text-[10px] px-2 py-0" @click="char.equipment.eq.push({id:'',inUse:false,storage:false})">+</button></div>
+                        <!-- 徒手/手里剑 (固定) -->
+                        <div class="flex items-center space-x-1 mb-1">
+                            <span class="input-cyb flex-1 text-[11px] !border-green-800 opacity-70">徒手/手里剑</span>
+                            <label class="flex items-center cursor-pointer shrink-0"><input type="radio" name="eq_active" :checked="char.equipment.unarmedActive" @change="onEqUse(-1)" class="accent-orange-500"><span class="uneq-tag">使用</span></label>
+                        </div>
+                        <div v-for="(item,i) in char.equipment.eq" class="flex items-center space-x-1 mb-1">
+                            <select v-model="item.id" class="input-cyb flex-1 text-[11px]"><option value="">--</option><optgroup v-for="(group,gName) in eqGroups" :label="gName"><option v-for="o in group" :value="o.id" :disabled="o._condFail" :class="{'cond-fail':o._condFail}">{{o.name}}{{o._condFail?' [未满足]':''}}</option></optgroup></select>
+                            <label v-if="item.id" class="flex items-center cursor-pointer shrink-0"><input type="radio" name="eq_active" :checked="item.inUse" @change="onEqUse(i)" class="accent-orange-500"><span class="uneq-tag">使用</span></label>
+                            <label v-if="item.id&&!item.inUse" class="flex items-center cursor-pointer shrink-0"><input type="checkbox" v-model="item.storage" @change="onEqStorageChange(i)" class="accent-yellow-500"><span class="uneq-tag" style="color:#a78bfa;border-color:#6d28d9;">仓库</span></label>
+                            <button @click="removeEq(i)" class="text-red-500 px-1 text-xs shrink-0">X</button>
+                        </div>
+                    </div>
+
+                    <!-- BODY PARTS -->
+                    <div class="col-span-1 md:col-span-2 border-t border-green-900 border-dashed pt-3">
+                        <label class="text-orange-500 text-xs font-bold block mb-2">赛博与护具 (按部位)</label>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div v-for="pk in bodyPartKeys" :key="pk" class="body-part-section">
+                                <label class="text-green-600 text-xs font-bold block mb-1">{{partLabels[pk]}}</label>
+                                <div v-if="getPartLock(pk)" class="locked-slot">已被「{{getPartLock(pk)}}」占用</div>
+                                <template v-else>
+                                    <!-- Augmentation -->
+                                    <div class="flex items-center space-x-1 mb-1">
+                                        <select v-model="char.bodyParts[pk].augId" @change="onAugChange(pk)" class="input-cyb flex-1 text-[11px]">
+                                            <option value="">无改造</option>
+                                            <option v-for="opt in getAugForPart(pk)" :key="opt.id" :value="opt.id" :disabled="opt._condFail">{{augPrefixStr(opt)}}{{opt.name}}{{opt._condFail?' [未满足]':''}}</option>
+                                        </select>
+                                    </div>
+                                    <!-- Expansion -->
+                                    <div v-if="char.bodyParts[pk].augId" class="ml-2 mt-1 mb-2 pl-1 border-l border-green-900">
+                                        <div v-for="(eid,ei) in char.bodyParts[pk].expansions" :key="ei" class="flex items-center space-x-1 mb-1">
+                                            <span class="text-orange-700 text-[10px] shrink-0">拓展:</span>
+                                            <select v-model="char.bodyParts[pk].expansions[ei]" class="input-cyb flex-1 text-[10px]">
+                                                <option value="">--</option>
+                                                <option v-for="exp in getExpansionsForPart(pk)" :value="exp.id" :disabled="isExpOverLimit(pk,exp)">{{augPrefixStr(exp)}}{{exp.name}}<template v-if="isExpOverLimit(pk,exp)"> [超出]</template></option>
+                                            </select>
+                                            <button @click="char.bodyParts[pk].expansions.splice(ei,1)" class="text-red-500 px-1 text-[10px] shrink-0">X</button>
+                                        </div>
+                                        <button class="btn-cyb text-[10px] px-2 py-0 mt-1" @click="char.bodyParts[pk].expansions.push('')">+ 拓展</button>
+                                        <div class="text-[9px] text-gray-500 mt-1">主改造点数: {{getMainAugPts(pk)}} | 拓展合计: {{getExpPtsTotal(pk)}}/{{getMainAugPts(pk)}}</div>
+                                    </div>
+                                    <!-- Armors -->
+                                    <div v-for="(aStr, aIdx) in char.bodyParts[pk].armors" :key="aIdx" class="flex items-center space-x-1 mb-1">
+                                        <select v-model="aStr.id" class="input-cyb flex-1 text-[11px]">
+                                            <option value="">无防具</option>
+                                            <optgroup v-for="(group,gName) in getArmorGroupsForPart(pk)" :label="gName"><option v-for="opt in group" :key="opt.id" :value="opt.id" :disabled="opt._condFail">{{opt.name}}{{opt._condFail?' [未满足]':''}}</option></optgroup>
+                                        </select>
+                                        <label class="flex items-center cursor-pointer mb-0">
+                                            <input type="checkbox" v-model="aStr.equipped" @change="onArmorEquipChange(pk, aIdx)" class="accent-orange-500">
+                                            <span :class="char.bodyParts[pk].augId?'text-gray-500 line-through text-[10px] ml-1':'uneq-tag'">装备</span>
+                                        </label>
+                                        <button @click="char.bodyParts[pk].armors.splice(aIdx,1)" class="text-red-500 px-1 text-xs shrink-0">X</button>
+                                    </div>
+                                    <button class="btn-cyb text-[10px] px-2 py-0" @click="char.bodyParts[pk].armors.push({id:'',equipped:false})">+ 防具</button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 技能槽 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-green-700 text-xs">技能槽 <span class="lcd" :class="skillSlotOver?'text-red-500':'text-green-600'">{{skillSlotCount}}/{{skillSlotMax}}</span></label>
+                            <button class="btn-cyb text-[10px] px-2 py-0" @click="char.equipment.skill.push('')" :disabled="!char.noLimitMode&&skillSlotOver">+</button>
+                        </div>
+                        <div v-if="skillSlotOver&&!char.noLimitMode" class="warn-text mb-1">⚠ 技能槽超出上限!</div>
+                        <!-- Forced skills (locked) -->
+                        <div v-for="fs in forcedSkillItems" :key="'fs_'+fs.id" class="forced-skill text-[11px]">
+                            🔒 {{skillPrefixStr(fs)}}{{fs.name}}
+                            <template v-for="(mech,mi) in getActiveChoices(fs)" :key="'fsc_'+mi">
+                                <div v-for="opt in mech.options" :key="opt.id" class="choice-opt flex items-center space-x-1">
+                                    <input type="checkbox" :checked="isChoiceSelected('forcedSkill',fs.id,opt.id)" @change="toggleChoice('forcedSkill',fs.id,opt.id,mech.maxChoices)" class="accent-orange-500">
+                                    <span class="text-orange-400">·{{opt.name}}</span>
+                                </div>
+                            </template>
+                            <div v-for="note in getGrowthNotes(fs)" :key="note" class="growth-note">{{note}}</div>
+                        </div>
+                        <!-- User skills -->
+                        <div v-for="(v,i) in char.equipment.skill" class="mb-1">
+                            <div class="flex space-x-1">
+                                <select v-model="char.equipment.skill[i]" class="input-cyb w-full text-[11px]">
+                                    <option value="">--</option>
+                                    <optgroup v-for="(group,gName) in filteredSkillGroups" :label="gName">
+                                        <option v-for="opt in group" :value="opt.id" :disabled="isSlotTaken('skill',opt,i)||opt._condFail" :class="{'cond-fail':opt._condFail}">{{skillPrefixStr(opt)}}{{opt.name}}{{opt._condFail?' [未满足]':''}}</option>
+                                    </optgroup>
+                                </select>
+                                <button @click="char.equipment.skill.splice(i,1)" class="text-red-500 px-1 text-xs">X</button>
+                            </div>
+                            <template v-if="char.equipment.skill[i]">
+                                <template v-for="(mech,mi) in getActiveChoicesForSlot('skill',i)" :key="'sc_'+mi">
+                                    <div v-for="opt in mech.options" :key="opt.id" class="choice-opt flex items-center space-x-1">
+                                        <input type="checkbox" :checked="isChoiceSelected('skill',i,opt.id)" @change="toggleChoice('skill',i,opt.id,mech.maxChoices)" class="accent-orange-500">
+                                        <span class="text-orange-400">·{{opt.name}}</span>
+                                    </div>
+                                </template>
+                                <div v-for="note in getGrowthNotesForSlot('skill',i)" :key="note" class="growth-note ml-2">{{note}}</div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- 术槽 -->
+                    <div v-if="char.stats.jutsu>0 && char.jutsuSystem">
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-green-700 text-xs">术槽 <span class="lcd text-green-600">{{jutsuSlotDesc}}</span></label>
+                            <button class="btn-cyb text-[10px] px-2 py-0" @click="char.equipment.jutsu.push('')" :disabled="!char.noLimitMode&&jutsuSlotOver">+</button>
+                        </div>
+                        <div v-if="jutsuSlotOver&&!char.noLimitMode" class="warn-text mb-1">⚠ 术槽配置不合法! (当前等级组合无法放入可用插板)</div>
+                        <!-- Forced jutsu (locked) -->
+                        <div v-for="fj in forcedJutsuItems" :key="'fj_'+fj.id" class="forced-skill text-[11px]">🔒 {{jutsuPrefixStr(fj)}}{{fj.name}}</div>
+                        <!-- User jutsu -->
+                        <div v-for="(v,i) in char.equipment.jutsu" class="mb-1">
+                            <div class="flex space-x-1">
+                                <select v-model="char.equipment.jutsu[i]" class="input-cyb w-full text-[11px]">
+                                    <option value="">--</option>
+                                    <optgroup v-for="(group,gName) in filteredJutsuGroups" :label="gName">
+                                        <option v-for="opt in group" :value="opt.id" :disabled="isSlotTaken('jutsu',opt,i)||opt._condFail" :class="{'cond-fail':opt._condFail}">{{jutsuPrefixStr(opt)}}{{opt.name}}{{opt._condFail?' [未满足]':''}}</option>
+                                    </optgroup>
+                                    <optgroup v-if="convertedToJutsu.length" label="转化">
+                                        <option v-for="cv in convertedToJutsu" :value="'cv_'+cv.id" :disabled="isSlotTaken('jutsu',cv,i)">{{cv.targetPrefix}}{{cv.name}}</option>
+                                    </optgroup>
+                                </select>
+                                <button @click="char.equipment.jutsu.splice(i,1)" class="text-red-500 px-1 text-xs">X</button>
+                            </div>
+                            <template v-if="char.equipment.jutsu[i]">
+                                <template v-for="(mech,mi) in getActiveChoicesForSlot('jutsu',i)" :key="'jc_'+mi">
+                                    <div v-for="opt in mech.options" :key="opt.id" class="choice-opt flex items-center space-x-1">
+                                        <input type="checkbox" :checked="isChoiceSelected('jutsu',i,opt.id)" @change="toggleChoice('jutsu',i,opt.id,mech.maxChoices)" class="accent-orange-500">
+                                        <span class="text-orange-400">·{{opt.name}}</span>
+                                    </div>
+                                </template>
+                                <div v-for="note in getGrowthNotesForSlot('jutsu',i)" :key="note" class="growth-note ml-2">{{note}}</div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- 记忆槽 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-green-700 text-xs">记忆槽 <span class="lcd" :class="memorySlotOver?'text-red-500':'text-green-600'">{{memorySlotCount}}/{{memorySlotMax}}</span></label>
+                            <button class="btn-cyb text-[10px] px-2 py-0" @click="char.equipment.memory.push('')" :disabled="!char.noLimitMode&&memorySlotOver">+</button>
+                        </div>
+                        <div v-if="memorySlotOver&&!char.noLimitMode" class="warn-text mb-1">⚠ 记忆槽超出上限!</div>
+                        <div v-for="(v,i) in char.equipment.memory" class="flex space-x-1 mb-1">
+                            <select v-model="char.equipment.memory[i]" class="input-cyb w-full text-[11px]">
+                                <option value="">--</option>
+                                <optgroup v-for="(group,gName) in memoryGroups" :label="gName">
+                                    <option v-for="opt in group" :value="opt.id" :disabled="isSlotTaken('memory',opt,i)">{{opt.name}}</option>
+                                </optgroup>
+                            </select>
+                            <button @click="char.equipment.memory.splice(i,1)" class="text-red-500 px-1 text-xs">X</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Auto Calc & Export -->
+        <div class="md:col-span-4 space-y-4">
+            <div class="panel p-4 border-orange-800 shadow-[0_0_8px_rgba(194,65,12,0.3)]">
+                <h2 class="text-base text-orange-500 mb-3 pb-1 border-b border-orange-900 border-dashed">::: 自动计算</h2>
+                <div class="flex flex-col space-y-1.5 text-xs">
+                    <template v-for="row in calcRows" :key="row.label">
+                        <div class="flex justify-between border-b border-green-900 pb-1">
+                            <span class="text-green-600">{{row.label}}</span>
+                            <div class="text-right">
+                                <span class="lcd font-bold" :class="row.cls||''">{{row.val}}</span>
+                                <div v-if="row.note" class="text-[9px] text-green-700 leading-tight">{{row.note}}</div>
+                            </div>
+                        </div>
+                    </template>
+                    <div class="border-t border-orange-900 pt-2 mt-1">
+                        <div class="flex justify-between"><span class="text-orange-400 text-xs">Cyberne植入点数</span><span class="lcd font-bold" :class="totalImplant>maxImplant?'text-red-500':'text-orange-300'">{{totalImplant}} / {{maxImplant}}</span></div>
+                        <div class="flex justify-between mt-1"><span class="text-orange-400 text-xs">精神力惩罚</span><span class="lcd font-bold text-red-400">{{cyberPenalty}}</span></div>
+                        <div v-if="totalImplant>maxImplant" class="warn-text mt-1">⚠ 超过植入上限!</div>
+                        <div v-for="w in cyberWarnings" :key="w" class="text-[8px] text-orange-700 mt-0.5">{{w}}</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel p-4 flex flex-col">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-base text-emerald-400">::: 终端数据导出</h2>
+                    <div class="space-x-2"><button class="btn-cyb text-xs" @click="copyOutput">COPY</button><button class="btn-cyb text-xs" @click="downloadTXT">.TXT</button></div>
+                </div>
+                <div class="output-box flex-1 text-[11px] select-all">{{outputText}}<span class="blinking-cursor">_</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const { createApp, ref, reactive, computed, watch, nextTick } = Vue;
+
+const DEFAULT_DB = {
+    backgrounds: {
+        affiliation: [{id:"a1",name:"野良",tags:["野良"]},{id:"a2",name:"总会屋",tags:["主要忍者组织"]},{id:"a3",name:"暗黑百万企业",tags:["企业"]}],
+        origin: [{id:"o1",name:"普通的上班族",modifiers:[],conditions:[]},{id:"o2",name:"重金属不良",modifiers:[{stat:"空手道",value:1,type:"add"}],conditions:[]}]
+    },
+    equipments: {
+        relic: [{id:"r1",name:"古代木剑",modifiers:[{stat:"近战",value:1,type:"add"}],conditions:[]}],
+        equipment: [{id:"e1",name:"手伸长装置",occupied:1,catalogue:"",tags:[],modifiers:[{stat:"近战",value:1,type:"add"}],useModifiers:[],carryModifiers:[],conditions:[]},{id:"e2",name:"重型大太刀",occupied:2,catalogue:"",tags:[],modifiers:[{stat:"空手道",value:2,type:"add"}],useModifiers:[],carryModifiers:[],conditions:[]}],
+        armor: [{id:"am1",name:"折纸披风",part:"身体",catalogue:"",tags:[],modifiers:[{stat:"回避",value:1,type:"add"}],armorModifiers:[],conditions:[]},{id:"am2",name:"合金全冠",part:"头部",catalogue:"",tags:[],modifiers:[{stat:"精神力",value:1,type:"add"}],armorModifiers:[],conditions:[]}],
+        augmentation: [
+            {id:"ag1",name:"赛博碳化手臂",parts:{"臂部":2},occupied:1,augType:"机改",isExpansion:false,modifiers:[{stat:"空手道",value:1,type:"add"}],conditions:[]},
+            {id:"ag2",name:"生化工学双腿",parts:{"脚部":2},occupied:1,augType:"bio",isExpansion:false,modifiers:[],conditions:[]},
+            {id:"ag3",name:"碳化拓展模块",parts:{"臂部":1},occupied:0,augType:"机改",isExpansion:true,modifiers:[{stat:"近战",value:1,type:"add"}],conditions:[]}
+        ]
+    },
+    skills: {
+        skillSlot: [
+            {id:"s1",name:"连续侧翻",occupied:1,catalogue:"战斗系",isJutsuSkill:false,boundSystem:"",jutsuGrade:"",repeatable:false,tags:[],modifiers:[{stat:"侧翻难易度",value:-1,type:"add"}],conditions:[],mechanics:[]},
+            {id:"s2",name:"重型装甲钝重感",occupied:1,catalogue:"战斗系",isJutsuSkill:false,boundSystem:"",jutsuGrade:"",repeatable:false,tags:[],modifiers:[{stat:"不可侧翻",value:true,type:"flag"}],conditions:[],mechanics:[]}
+        ],
+        jutsuSystem: [{id:"jts1",name:"火遁・术"},{id:"jts2",name:"空手道飞弹"}],
+        jutsuSlot: [{id:"j1",name:"火遁・术 LV1",system:"jts1",grade:"★",repeatable:false,modifiers:[],conditions:[],mechanics:[]},{id:"j2",name:"空手道飞弹 LV1",system:"jts2",grade:"★",repeatable:false,modifiers:[],conditions:[],mechanics:[]}],
+        memorySlot: [{id:"m1",name:"往昔的回忆",catalogue:"",repeatable:false}]
+    }
+};
+
+const CYBER_PENALTY_TABLE = [0,0,0,0,-1,-1,-2,-2,-3,-3,-4,-4,-5,-5,-6,-6,-7,-7,-8];
+const bodyPartKeys = ['head','arm','body','leg'];
+const partLabels = {head:'头部',arm:'臂部',body:'身体',leg:'脚部'};
+
+const blankBodyParts = () => ({head:{augId:'',expansions:[],armors:[]},arm:{augId:'',expansions:[],armors:[]},body:{augId:'',expansions:[],armors:[]},leg:{augId:'',expansions:[],armors:[]}});
+const blankChar = () => ({name:'佚名忍者',fame:0,manza:0,dkk:0,karmaGood:false,affiliation:'',origin:'',background:'',friendships:[],useImage:false,image:'',noLimitMode:false,stats:{karate:1,neuro:1,skill:1,jutsu:0},jutsuSystem:'',equipment:{relic:[],eq:[],unarmedActive:true,skill:[],jutsu:[],memory:[]},bodyParts:blankBodyParts(),skillChoices:{},jutsuChoices:{}});
+
+const augTotalPts = (item) => { if(!item||!item.parts)return 0; return Object.values(item.parts).reduce((a,b)=>a+(Number(b)||0),0); };
+const augPrefix = (item) => { if(!item)return ''; const t=augTotalPts(item); if(t<=0)return ''; const s=item.isExpansion?(item.augType==='机改'?'▷':item.augType==='bio'?'△':''):(item.augType==='机改'?'▶':item.augType==='bio'?'▲':''); return s.repeat(t); };
+/* Updated: skillPrefix includes jutsuGrade */
+const skillPrefix = (item) => { if(!item)return ''; let p=''; if(item.jutsuGrade)p+=item.jutsuGrade; if(item.occupied)p+='◉'.repeat(item.occupied); return p; };
+/* jutsuPrefix: uses grade field for jutsuSlot items */
+const jutsuPrefix = (item) => { if(!item)return ''; return item.grade||''; };
+
+createApp({
+    setup(){
+        const db = ref(JSON.parse(JSON.stringify(DEFAULT_DB)));
+        const char = reactive(blankChar());
+        const currentSlot = ref(0);
+        const showSaveMenu = ref(false);
+        const saveMsg = ref('');
+        const slotPreviews = reactive(Array.from({length:50},()=>({name:'',image:''})));
+        let isLoading = false;
+
+        const findArmor = (id) => (db.value.equipments.armor||[]).find(x=>x.id===id);
+        const findAug = (id) => (db.value.equipments.augmentation||[]).find(x=>x.id===id);
+        const findSkill = (id) => (db.value.skills.skillSlot||[]).find(x=>x.id===id);
+        const findJutsu = (id) => (db.value.skills.jutsuSlot||[]).find(x=>x.id===id);
+        const findEq = (id) => (db.value.equipments.equipment||[]).find(x=>x.id===id);
+
+        /* --- Body part logic --- */
+        const getPartLock = (pk) => { const label=partLabels[pk]; for(const opk of bodyPartKeys){if(opk===pk)continue; const bp=char.bodyParts[opk]; if(!bp.augId)continue; const aug=findAug(bp.augId); if(aug&&aug.parts){if(Object.keys(aug.parts).includes(label))return aug.name;}} return null; };
+        const getArmorForPart = (pk) => { const label=partLabels[pk]; const eq=new Set(); bodyPartKeys.forEach(k=>{if(k!==pk){char.bodyParts[k].armors.forEach(a=>{if(a.id)eq.add(a.id);});}}); return (db.value.equipments.armor||[]).filter(a=>!eq.has(a.id)&&(a.part===label||a.part==='')).map(o=>({...o,_condFail:!evalAllConds(o.conditions)})); };
+        const getAugForPart = (pk) => { const label=partLabels[pk]; const eq=new Set(); bodyPartKeys.forEach(k=>{if(k!==pk&&char.bodyParts[k].augId)eq.add(char.bodyParts[k].augId);}); return (db.value.equipments.augmentation||[]).filter(a=>!a.isExpansion&&!eq.has(a.id)&&a.parts&&a.parts[label]!==undefined).map(o=>({...o,_condFail:!evalAllConds(o.conditions)})); };
+        const isAugTypeConflict = () => false;
+        const isArmorInPart = (pk) => { return char.bodyParts[pk].armors.some(a=>a.id&&a.equipped); };
+        const isAugInPart = (pk) => { return !!char.bodyParts[pk].augId; };
+        const getMainAugPts = (pk) => { const aug=findAug(char.bodyParts[pk].augId); return aug?augTotalPts(aug):0; };
+        const getExpPtsTotal = (pk) => { let t=0; (char.bodyParts[pk].expansions||[]).forEach(eid=>{if(!eid)return; const exp=findAug(eid); if(exp)t+=augTotalPts(exp);}); return t; };
+        const getExpansionsForPart = (pk) => { const mainAug=findAug(char.bodyParts[pk].augId); if(!mainAug)return []; return (db.value.equipments.augmentation||[]).filter(exp=>exp.isExpansion&&exp.augType===mainAug.augType); };
+        const isExpOverLimit = (pk, expItem) => (getExpPtsTotal(pk)+augTotalPts(expItem))>getMainAugPts(pk);
+        const onAugChange = (pk) => { const bp=char.bodyParts[pk]; bp.expansions=[]; const aug=findAug(bp.augId); if(aug&&aug.parts){Object.keys(aug.parts).forEach(lbl=>{bodyPartKeys.forEach(opk=>{if(opk!==pk&&partLabels[opk]===lbl){clearBodyPart(opk);}});});} };
+        const onArmorEquipChange = (pk, toggledIdx) => { const arr = char.bodyParts[pk].armors; if(arr[toggledIdx].equipped) { arr.forEach((a, i) => { if(i!==toggledIdx) a.equipped=false; }); } };
+        const onEqUse = (idx) => { char.equipment.unarmedActive=(idx===-1); char.equipment.eq.forEach((item,i)=>{ item.inUse=(i===idx); if(item.inUse)item.storage=false; }); };
+        const onEqStorageChange = (idx) => { const item=char.equipment.eq[idx]; if(item.storage){item.inUse=false; if(!char.equipment.eq.some(x=>x.inUse))char.equipment.unarmedActive=true;} };
+        const removeEq = (idx) => { const wasInUse=char.equipment.eq[idx].inUse; char.equipment.eq.splice(idx,1); if(wasInUse)char.equipment.unarmedActive=true; };
+        const clearBodyPart = (pk) => { char.bodyParts[pk].augId=''; char.bodyParts[pk].armors=[]; char.bodyParts[pk].expansions=[]; };
+        const augPrefixStr = (item) => augPrefix(item);
+        const skillPrefixStr = (item) => skillPrefix(item);
+        const jutsuPrefixStr = (item) => jutsuPrefix(item);
+
+        /* --- Implant calculations --- */
+        const totalImplant = computed(()=>{let t=0;bodyPartKeys.forEach(pk=>{const bp=char.bodyParts[pk];if(bp.augId){t+=getMainAugPts(pk); (bp.expansions||[]).forEach(eid=>{if(eid){const exp=findAug(eid);if(exp)t+=augTotalPts(exp);}});}});return t;});
+        const implantByType = computed(()=>{const counts={};bodyPartKeys.forEach(pk=>{const bp=char.bodyParts[pk];if(bp.augId){const aug=findAug(bp.augId);if(aug){const ty=aug.augType||'';if(ty)counts[ty]=(counts[ty]||0)+augTotalPts(aug);} (bp.expansions||[]).forEach(eid=>{if(eid){const exp=findAug(eid);if(exp){const ty=exp.augType||'';if(ty)counts[ty]=(counts[ty]||0)+augTotalPts(exp);}}});}});return counts;});
+        const maxImplant = computed(()=>Math.max(char.stats.karate,char.stats.neuro,char.stats.skill));
+        const cyberPenalty = computed(()=>{ const p=totalImplant.value; if(p>=CYBER_PENALTY_TABLE.length)return CYBER_PENALTY_TABLE[CYBER_PENALTY_TABLE.length-1]; if(p<0)return 0; return CYBER_PENALTY_TABLE[p]; });
+        const cyberWarnings = computed(()=>{ const p=totalImplant.value; const w=[]; if(p>=1)w.push('◉◉战斗系soul之力无法使用'); if(p>=4)w.push('◉◉Arch级soul之力无法使用'); if(p>=6)w.push('强制◉重Cyberne化或◉Bio忍者化'); if(p>=9)w.push('◉◉Greater级soul之力无法使用'); if(p>=12)w.push('★使用不能'); if(p>=15)w.push('☆使用不能'); return w; });
+
+        /* === STAT TOTAL & SLOT LIMITS === */
+        const statTotal = computed(()=>char.stats.karate+char.stats.neuro+char.stats.skill+(char.stats.jutsu*2));
+
+        /* Skill slot limit = base 本领, max 8 */
+        const skillSlotMax = computed(()=>Math.min(8, Math.max(0, char.stats.skill)));
+        const skillSlotCount = computed(()=>char.equipment.skill.filter(Boolean).length + forcedSkillItems.value.length);
+        const skillSlotOver = computed(()=>skillSlotCount.value > skillSlotMax.value);
+
+        /* Memory slot limit = base 脑神经, max 18 */
+        const memorySlotMax = computed(()=>Math.min(18, Math.max(0, char.stats.neuro)));
+        const memorySlotCount = computed(()=>char.equipment.memory.filter(Boolean).length);
+        const memorySlotOver = computed(()=>memorySlotCount.value > memorySlotMax.value);
+
+        /* === JUTSU SLOT PACKING ENGINE === */
+        /*
+         * Jutsu slot blocks based on 術 value:
+         * J1: [☆]
+         * J2: [☆]
+         * J3: [☆]
+         * J4: [☆, ★]
+         * J5: [☆, ★, [★/★★]]
+         * J6: [☆, ★, [★/★★], [★+★/★★]]
+         * J7: [☆, ★, [★/★★], [★+★/★★], [★+★/★★]]
+         * J7 + Arch級Soul tag: [☆, ★, [★/★★], [★+★/★★], [★+★+★/★★+★/★★★+★]]
+         * Each block can hold certain grade combinations.
+         * A 'block' is an array of allowed combos; each combo is an array of grade strings.
+         */
+        const hasArchSoul = computed(()=>{
+            const allSkills = [...char.equipment.skill.filter(Boolean).map(id=>findSkill(id)).filter(Boolean), ...forcedSkillItems.value];
+            return allSkills.some(s=>(s.tags||[]).includes('Arch級Soul'));
+        });
+
+        const jutsuBlocks = computed(()=>{
+            const j = char.stats.jutsu;
+            if(j<=0) return [];
+            const blocks = [];
+            /* Block 1-3: always ☆ each */
+            for(let i=0;i<Math.min(j,3);i++) blocks.push([['☆']]);
+            /* Block 4: ★ */
+            if(j>=4) blocks.push([['★']]);
+            /* Block 5: ★ or ★★ */
+            if(j>=5) blocks.push([['★'],['★★']]);
+            /* Block 6: ★+★ or ★★ */
+            if(j>=6) blocks.push([['★','★'],['★★']]);
+            /* Block 7: ★+★ or ★★, unless Arch級Soul */
+            if(j>=7){
+                if(hasArchSoul.value) blocks.push([['★','★','★'],['★★','★'],['★★★','★']]);
+                else blocks.push([['★','★'],['★★']]);
+            }
+            return blocks;
+        });
+
+        /* Get grades of all currently equipped jutsu (including forced and converted) */
+        const equippedJutsuGrades = computed(()=>{
+            const grades = [];
+            forcedJutsuItems.value.forEach(fj=>{ if(fj.grade)grades.push(fj.grade); });
+            char.equipment.jutsu.forEach(id=>{
+                if(!id) return;
+                const rid = id.startsWith('cv_')?id.substring(3):id;
+                const item = findJutsu(rid)||findSkill(rid);
+                if(!item) return;
+                /* For converted skills, use jutsuGrade; for jutsu, use grade */
+                const g = id.startsWith('cv_')?(item.jutsuGrade||item.grade):(item.grade);
+                if(g) grades.push(g);
+            });
+            return grades;
+        });
+
+        /* Backtracking packer: can all grades fit into the available blocks? */
+        const canPackJutsu = (grades) => {
+            if(grades.length===0) return true;
+            const blocks = jutsuBlocks.value;
+            if(blocks.length===0) return grades.length===0;
+
+            /* Each block can accept one of its combos.
+               A combo consumes specific grades from the remaining pool.
+               We try to assign grades to blocks greedily via backtracking. */
+            const blockUsed = new Array(blocks.length).fill(false);
+            const gradeCount = {};
+            grades.forEach(g=>{ gradeCount[g]=(gradeCount[g]||0)+1; });
+
+            const tryPack = (bi) => {
+                /* Check if all grades consumed */
+                const remaining = Object.values(gradeCount).reduce((a,b)=>a+b, 0);
+                if(remaining===0) return true;
+                if(bi>=blocks.length) return remaining===0;
+
+                /* Try each combo in this block */
+                for(const combo of blocks[bi]){
+                    /* Check if this combo can be satisfied */
+                    const tempUsed = {};
+                    let canUse = true;
+                    for(const g of combo){
+                        tempUsed[g] = (tempUsed[g]||0)+1;
+                        if((gradeCount[g]||0) < tempUsed[g]){ canUse=false; break; }
+                    }
+                    if(canUse){
+                        /* Use this combo */
+                        for(const g of combo) gradeCount[g]--;
+                        if(tryPack(bi+1)) return true;
+                        /* Undo */
+                        for(const g of combo) gradeCount[g]++;
+                    }
+                }
+                /* Try skipping this block (it's empty) */
+                return tryPack(bi+1);
+            };
+            return tryPack(0);
+        };
+
+        const jutsuSlotOver = computed(()=>!canPackJutsu(equippedJutsuGrades.value));
+        const jutsuSlotDesc = computed(()=>{
+            const j = char.stats.jutsu;
+            if(j<=0) return '';
+            const parts = [];
+            for(let i=0;i<Math.min(j,3);i++) parts.push('☆');
+            if(j>=4) parts.push('★');
+            if(j>=5) parts.push('[★/★★]');
+            if(j>=6) parts.push('[★+★/★★]');
+            if(j>=7){
+                if(hasArchSoul.value) parts.push('[★×3/★★+★/★★★+★]');
+                else parts.push('[★+★/★★]');
+            }
+            return parts.join(' ');
+        });
+
+        /* === CONDITION EVALUATION ENGINE === */
+        const baseItems = computed(()=>{
+            const items = [];
+            if(char.affiliation){const a=(db.value.backgrounds.affiliation||[]).find(x=>x.id===char.affiliation);if(a)items.push(a);}
+            if(char.origin){const a=(db.value.backgrounds.origin||[]).find(x=>x.id===char.origin);if(a)items.push(a);}
+            (char.equipment.relic||[]).forEach(item=>{if(!item.id||item.unequipped)return;const f=(db.value.equipments.relic||[]).find(x=>x.id===item.id);if(f)items.push(f);});
+            (char.equipment.eq||[]).forEach(item=>{if(!item.id||!item.inUse)return;const f=findEq(item.id);if(f)items.push(f);});
+            bodyPartKeys.forEach(pk=>{
+                const bp=char.bodyParts[pk];
+                const aug=findAug(bp.augId);
+                let hasAug=false;
+                if(aug){
+                    hasAug=true;
+                    items.push(aug);
+                    (bp.expansions||[]).forEach(eid=>{if(eid){const exp=findAug(eid);if(exp)items.push(exp);}});
+                }
+                const activeArmor=bp.armors.find(a=>a.id&&a.equipped);
+                if(activeArmor){
+                    const arm=findArmor(activeArmor.id);
+                    if(arm){
+                        if(hasAug) {
+                             const disabledArm = JSON.parse(JSON.stringify(arm));
+                             disabledArm.modifiers = (disabledArm.modifiers||[]).map(m=>({...m, type:'disable'}));
+                             items.push(disabledArm);
+                        } else items.push(arm);
+                    }
+                }
+            });
+            (char.equipment.skill||[]).forEach(id=>{if(!id)return;const f=findSkill(id);if(f)items.push(f);});
+            (char.equipment.jutsu||[]).forEach(id=>{if(!id)return;const rid=id.startsWith('cv_')?id.substring(3):id;const f=findJutsu(rid)||findSkill(rid);if(f)items.push(f);});
+            (char.equipment.memory||[]).forEach(id=>{if(!id)return;const f=(db.value.skills.memorySlot||[]).find(x=>x.id===id);if(f)items.push(f);});
+            return items;
+        });
+
+        const baseModSums = computed(()=>{
+            const sums={},flags={};
+            baseItems.value.forEach(item=>{if(!item.modifiers)return;item.modifiers.forEach(m=>{if(m.type==='flag'||m.stat==='不可侧翻'){flags[m.stat]=true;return;}if(m.type==='disable')return;if(m.type==='add'){sums[m.stat]=(sums[m.stat]||0)+Number(m.value);}});});
+            return {sums,flags};
+        });
+        const bgm=(s)=>baseModSums.value.sums[s]||0;
+
+        const charState = computed(()=>{
+            const k=Math.max(1,char.stats.karate+bgm('空手道')), n=Math.max(1,char.stats.neuro+bgm('脑神经')), s=Math.max(1,char.stats.skill+bgm('本领'));
+            const legRaw=Math.ceil(Math.max(char.stats.karate,char.stats.skill)/2);
+            /* calcSlotOcc: only equipment + augmentation occupied, NOT skill/jutsu slots */
+            let slotOcc=0;
+            (char.equipment.eq||[]).forEach(item=>{if(!item.id||item.storage)return;const f=findEq(item.id);if(f&&f.occupied)slotOcc+=Number(f.occupied);});
+            bodyPartKeys.forEach(pk=>{
+                const bp=char.bodyParts[pk];
+                const activeArmor=bp.armors.find(a=>a.id&&a.equipped);
+                if(bp.augId) { const aug=findAug(bp.augId); if(aug)slotOcc+=Number(aug.occupied||0); }
+                if(activeArmor && !bp.augId) { const arm=findArmor(activeArmor.id); if(arm)slotOcc+=Number(arm.occupied||0); }
+            });
+            return {
+                '空手道':k,'脑神经':n,'本领':s,'术':char.stats.jutsu,'DKK':char.dkk,'名声':char.fame,
+                '体力':Math.max(1,k+bgm('体力')),'精神力':Math.max(1,n+bgm('精神力')),
+                '脚力':Math.min(10,Math.max(1,legRaw+bgm('脚力'))),
+                '近战':Math.max(0,k+bgm('近战')),'射击':Math.max(0,s+bgm('射击')),
+                '先攻':Math.max(0,n+bgm('先攻')),'电脑':Math.max(0,n+bgm('电脑')),
+                '回避':Math.max(0,Math.max(k,n,s)+bgm('回避')),'精密':Math.max(0,s+bgm('精密')),
+                '侧翻':Math.max(0,s+bgm('侧翻')),'发动':Math.max(0,n+char.stats.jutsu+bgm('发动')),
+                '紧急回避骰子':Math.max(0,bgm('紧急回避骰子')),'适应骰子':Math.max(0,5-slotOcc+bgm('适应骰子')),
+                '侧翻难易度':4+bgm('侧翻难易度'),
+                '植入点数(总)':totalImplant.value,'植入点数(机改)':implantByType.value['机改']||0,'植入点数(bio)':implantByType.value.bio||0,
+                allPartsHaveArmor:bodyPartKeys.every(pk=>{ return char.bodyParts[pk].armors.some(a=>a.id&&a.equipped); }),
+                hasNoFlip:baseModSums.value.flags['不可侧翻']||false,
+                equippedSkills:char.equipment.skill.filter(Boolean),
+                equippedJutsu:char.equipment.jutsu.filter(Boolean),
+                equippedMemory:char.equipment.memory.filter(Boolean),
+                affiliation:char.affiliation, origin:char.origin, jutsuSystem:char.jutsuSystem
+            };
+        });
+
+        const evalCond = (c) => {
+            const st=charState.value;
+            if(c.target==='TAG_部位全防具') return c.operator==='!=='?!st.allPartsHaveArmor:st.allPartsHaveArmor;
+            if(c.target==='TAG_不可侧翻') return c.operator==='!=='?!st.hasNoFlip:st.hasNoFlip;
+            if(c.target==='TAG_所属') return c.operator==='==='?st.affiliation===c.value:st.affiliation!==c.value;
+            if(c.target==='TAG_出身') return c.operator==='==='?st.origin===c.value:st.origin!==c.value;
+            if(c.target==='TAG_术系') return c.operator==='==='?st.jutsuSystem===c.value:st.jutsuSystem!==c.value;
+            if(c.target==='TAG_技能槽'){const count=st.equippedSkills.filter(id=>id===c.value).length;const qty=c.qty||1;return c.operator==='!=='?count<qty:count>=qty;}
+            if(c.target==='TAG_术槽'){const count=st.equippedJutsu.filter(id=>{const rid=id.startsWith('cv_')?id.substring(3):id;return rid===c.value;}).length;const qty=c.qty||1;return c.operator==='!=='?count<qty:count>=qty;}
+            if(c.target==='TAG_记忆槽'){const count=st.equippedMemory.filter(id=>id===c.value).length;const qty=c.qty||1;return c.operator==='!=='?count<qty:count>=qty;}
+            if(c.target.startsWith('STAT_')){
+                const name=c.target.substring(5); const val=st[name]||0;
+                if(c.operator==='>=')return val>=c.value; if(c.operator==='<=')return val<=c.value;
+                if(c.operator==='===')return val===c.value; if(c.operator==='!==')return val!==c.value;
+            }
+            return true;
+        };
+        const evalAllConds = (conds) => { if(char.noLimitMode)return true; if(!conds||conds.length===0)return true; if(Array.isArray(conds[0]))return conds.some(group=>group.every(c=>evalCond(c))); return conds.every(c=>evalCond(c)); };
+
+        const checkAndClearUnmet = () => {
+            if (isLoading) return;
+            const c=char; let anyChanged=false;
+            const checkList = (listKey, optList) => {
+                let listChanged = false;
+                c.equipment[listKey].forEach((id,idx) => {
+                    if(!id)return; const opt=optList.find(x=>x.id===id);
+                    if(opt && !evalAllConds(opt.conditions)) { c.equipment[listKey][idx]=''; listChanged=true; anyChanged=true; }
+                });
+                if(listChanged) c.equipment[listKey]=c.equipment[listKey].filter(x=>x);
+            };
+            checkList('skill', db.value.skills.skillSlot||[]);
+            checkList('memory', db.value.skills.memorySlot||[]);
+            
+            let jutsuChanged = false;
+            c.equipment.jutsu.forEach((id, idx) => {
+                if(!id) return;
+                const rid = id.startsWith('cv_')? id.substring(3):id;
+                const src = id.startsWith('cv_')? convertedToJutsu.value.find(x=>x.id===rid) : (db.value.skills.jutsuSlot||[]).find(x=>x.id===rid);
+                if (src && !evalAllConds(src.conditions)) { c.equipment.jutsu[idx] = ''; jutsuChanged=true; anyChanged=true; }
+            });
+            if(jutsuChanged) c.equipment.jutsu = c.equipment.jutsu.filter(x=>x);
+
+            bodyPartKeys.forEach(pk=>{
+                const bp=c.bodyParts[pk];
+                if(bp.augId) {
+                    const aug=findAug(bp.augId);
+                    if(aug && !evalAllConds(aug.conditions)) { bp.augId=''; bp.expansions=[]; anyChanged=true; }
+                }
+                let armChanged=false;
+                bp.armors.forEach(a=>{
+                    if(!a.id) return;
+                    const arm=findArmor(a.id);
+                    if(arm && !evalAllConds(arm.conditions)) { a.id=''; armChanged=true; anyChanged=true; }
+                });
+                if(armChanged) bp.armors = bp.armors.filter(x=>x.id);
+            });
+            return anyChanged;
+        };
+        watch(charState, () => { if(!char.noLimitMode) checkAndClearUnmet(); }, {deep: true});
+
+        /* === CONDITION-AWARE OPTIONS for dropdowns === */
+        const relicOptions = computed(()=>(db.value.equipments.relic||[]).map(o=>({...o,_condFail:!evalAllConds(o.conditions)})));
+        const eqGroups = computed(()=>{const map={};(db.value.equipments.equipment||[]).forEach(o=>{const gName=o.catalogue||'通用';if(!map[gName])map[gName]=[];map[gName].push({...o,_condFail:!evalAllConds(o.conditions)});});return map;});
+        const getArmorGroupsForPart = (pk) => {const items=getArmorForPart(pk);const map={};items.forEach(o=>{const gName=o.catalogue||'通用';if(!map[gName])map[gName]=[];map[gName].push(o);});return map;};
+
+        /* === FORCED ACQUISITION === */
+        const forcedSkillItems = computed(()=>(db.value.skills.skillSlot||[]).filter(s=>s.mechanics?.some(m=>m.type==='forced'&&evalAllConds(m.conditions))).filter(s=>!char.equipment.skill.includes(s.id)));
+        const forcedJutsuItems = computed(()=>(db.value.skills.jutsuSlot||[]).filter(j=>j.mechanics?.some(m=>m.type==='forced'&&evalAllConds(m.conditions))).filter(j=>!char.equipment.jutsu.includes(j.id)));
+
+        /* === CONVERT MECHANISM === */
+        const convertedToJutsu = computed(()=>{
+            const result=[];
+            const allEquippedSkills = [...char.equipment.skill.filter(Boolean).map(id=>findSkill(id)).filter(Boolean), ...forcedSkillItems.value];
+            allEquippedSkills.forEach(skill=>{
+                if(!skill.mechanics)return;
+                skill.mechanics.forEach(mech=>{
+                    if(mech.type!=='convert'||mech.targetSlotType!=='jutsu')return;
+                    if(!evalAllConds(mech.conditions))return;
+                    const sourceDb = mech.sourceSlotType==='skill'?(db.value.skills.skillSlot||[]):(db.value.skills.jutsuSlot||[]);
+                    sourceDb.forEach(srcItem=>{
+                        const grade = mech.sourceSlotType==='skill'?srcItem.jutsuGrade:srcItem.grade;
+                        if(mech.sourceTags.length>0&&!mech.sourceTags.includes(grade))return;
+                        if(mech.sourceOccupied!==undefined&&mech.sourceOccupied>0&&srcItem.occupied!==mech.sourceOccupied)return;
+                        const tPrefix = mech.targetTags.length>0?mech.targetTags.join(''):'';
+                        result.push({...srcItem,targetPrefix:tPrefix,converterId:skill.id});
+                    });
+                });
+            });
+            return result;
+        });
+
+        /* === GROWTH & CHOICE HELPERS === */
+        const getBaseStatValue = (name) => {
+            const m={'空手道':char.stats.karate,'脑神经':char.stats.neuro,'本领':char.stats.skill,'术':char.stats.jutsu,'DKK':char.dkk,'名声':char.fame,'植入点数(总)':totalImplant.value,'植入点数(机改)':implantByType.value['机改']||0,'植入点数(bio)':implantByType.value.bio||0};
+            return m[name]||0;
+        };
+
+        /* Updated growth calc: supports modType(add/set) + valType(stat/fixed) */
+        const calcGrowthBonus = (gm) => {
+            if(gm.valType==='fixed') return Number(gm.fixedValue)||0;
+            const base=getBaseStatValue(gm.baseStat);
+            return Math.floor(base*(gm.multiplier||1));
+        };
+        const fmtGrowthNote = (gm) => {
+            const bonus = calcGrowthBonus(gm);
+            const modeLabel = gm.modType==='set'?'固定为':'';
+            if(gm.valType==='fixed') return `成长: ${gm.stat} ${modeLabel}${gm.modType==='set'?'':bonus>0?'+':''}${bonus}`;
+            return `成长: ${gm.stat} ${modeLabel}${gm.modType==='set'?'':bonus>0?'+':''}${bonus} (${gm.baseStat}×${gm.multiplier})`;
+        };
+
+        const getActiveChoices = (item) => {
+            if(!item.mechanics)return [];
+            return item.mechanics.filter(m=>m.type==='choice'&&evalAllConds(m.conditions));
+        };
+        const getActiveChoicesForSlot = (type, idx) => {
+            const id=char.equipment[type][idx]; if(!id)return [];
+            const rid=id.startsWith('cv_')?id.substring(3):id;
+            const item = type==='skill'?findSkill(rid):(findJutsu(rid)||findSkill(rid));
+            return item?getActiveChoices(item):[];
+        };
+
+        const isChoiceSelected = (type, key, optId) => {
+            const store = type==='forcedSkill'?char.skillChoices:type==='skill'?char.skillChoices:char.jutsuChoices;
+            return (store[key]||[]).includes(optId);
+        };
+        const toggleChoice = (type, key, optId, maxChoices) => {
+            const store = type==='forcedSkill'||type==='skill'?char.skillChoices:char.jutsuChoices;
+            if(!store[key])store[key]=[];
+            const idx=store[key].indexOf(optId);
+            if(idx>-1){store[key].splice(idx,1);}
+            else{if(store[key].length>=maxChoices)store[key].shift();store[key].push(optId);}
+        };
+
+        const getGrowthNotes = (item) => {
+            const notes=[];
+            if(!item.mechanics)return notes;
+            item.mechanics.forEach(m=>{
+                if(m.type!=='growth'||!evalAllConds(m.conditions))return;
+                (m.growthModifiers||[]).forEach(gm=>{ notes.push(fmtGrowthNote(gm)); });
+            });
+            return notes;
+        };
+        const getGrowthNotesForSlot = (type, idx) => {
+            const id=char.equipment[type][idx]; if(!id)return [];
+            const rid=id.startsWith('cv_')?id.substring(3):id;
+            const item=type==='skill'?findSkill(rid):(findJutsu(rid)||findSkill(rid));
+            return item?getGrowthNotes(item):[];
+        };
+
+        /* === NON-REPEATABLE SLOT FILTERING + Convert Uniqueness === */
+        const isSlotTaken = (type, opt, currentIdx) => {
+            if(opt.repeatable) return false;
+            const id = opt.id;
+            if(type==='skill'&&forcedSkillItems.value.some(s=>s.id===id)) return true;
+            if(type==='jutsu'&&forcedJutsuItems.value.some(j=>j.id===id)) return true;
+            const list = type==='skill'?char.equipment.skill:type==='jutsu'?char.equipment.jutsu:char.equipment.memory;
+            if(list.some((v,i)=>i!==currentIdx&&v===id)) return true;
+            /* Convert uniqueness: if a skill is selected in skill slot, it cannot also be chosen as converted jutsu, and vice versa */
+            if(type==='skill'){
+                /* Check if this skill's id appears in jutsu slots as 'cv_<id>' */
+                if(char.equipment.jutsu.some(jid=>jid==='cv_'+id)) return true;
+            }
+            if(type==='jutsu' && typeof opt.id === 'string'){
+                /* If selecting a converted item (cv_ prefix in the value), check if the original is in skill slots */
+                /* opt here comes from convertedToJutsu which has the original id */
+                if(char.equipment.skill.includes(id)) return true;
+                /* Also check among other jutsu slots for the cv_ version */
+                if(list.some((v,i)=>i!==currentIdx&&v==='cv_'+id)) return true;
+            }
+            return false;
+        };
+
+        /* === FINAL MODIFIERS (base + forced + growth + choice + disable mask + penalties) === */
+        const modifiers = computed(()=>{
+            const sums={},details={},flags={},disableMask={};
+            const ignoreRules=[],penaltyBucket=[];
+            const applyMods = (item,src) => {
+                if(!item.modifiers)return;
+                item.modifiers.forEach(m=>{
+                    if(m.type==='ignore_penalty'){ignoreRules.push({penaltyType:m.penaltyType,penaltyTag:m.penaltyTag||''});return;}
+                    if(m.type==='flag'||m.stat==='不可侧翻'){flags[m.stat]=true;return;}
+                    if(m.type==='disable'){disableMask[m.stat]=true;return;}
+                    if(m.type==='add'){sums[m.stat]=(sums[m.stat]||0)+Number(m.value);if(!details[m.stat])details[m.stat]=[];details[m.stat].push(`${src||item.name}(${m.value>0?'+':''}${m.value})`);}
+                    if(m.type==='set'){sums['__set_'+m.stat]=Number(m.value);if(!details[m.stat])details[m.stat]=[];details[m.stat].push(`${src||item.name}(固定${m.value})`);}
+                });
+            };
+            const applyMechanics = (item, choiceStore, key) => {
+                if(!item.mechanics)return;
+                item.mechanics.forEach(mech=>{
+                    if(!evalAllConds(mech.conditions))return;
+                    if(mech.type==='growth'){
+                        (mech.growthModifiers||[]).forEach(gm=>{
+                            const bonus = calcGrowthBonus(gm);
+                            if(gm.modType==='set'){
+                                sums['__set_'+gm.stat]=bonus;
+                                if(!details[gm.stat])details[gm.stat]=[];
+                                details[gm.stat].push(`${item.name}成长(固定${bonus})`);
+                            } else {
+                                sums[gm.stat]=(sums[gm.stat]||0)+bonus;
+                                if(!details[gm.stat])details[gm.stat]=[];
+                                details[gm.stat].push(`${item.name}成长(${bonus>0?'+':''}${bonus})`);
+                            }
+                        });
+                    }
+                    if(mech.type==='choice'){
+                        const selected = choiceStore[key]||[];
+                        (mech.options||[]).forEach(opt=>{
+                            if(selected.includes(opt.id)){
+                                (opt.modifiers||[]).forEach(m=>{
+                                    if(m.type==='ignore_penalty'){ignoreRules.push({penaltyType:m.penaltyType,penaltyTag:m.penaltyTag||''});return;}
+                                    if(m.type==='add'){sums[m.stat]=(sums[m.stat]||0)+Number(m.value);if(!details[m.stat])details[m.stat]=[];details[m.stat].push(`·${opt.name}(${m.value>0?'+':''}${m.value})`);}
+                                });
+                            }
+                        });
+                    }
+                });
+            };
+            const addPenalty = (modArr,pType,sTags,sName) => { if(!modArr)return; modArr.forEach(m=>{penaltyBucket.push({...m,_pType:pType,_sTags:sTags||[],_sName:sName||''});}); };
+
+            baseItems.value.forEach(item=>applyMods(item));
+            forcedSkillItems.value.forEach(fs=>{applyMods(fs);applyMechanics(fs,char.skillChoices,fs.id);});
+            forcedJutsuItems.value.forEach(fj=>{applyMods(fj);applyMechanics(fj,char.jutsuChoices,fj.id);});
+            char.equipment.skill.forEach((id,i)=>{if(!id)return;const item=findSkill(id);if(item)applyMechanics(item,char.skillChoices,i);});
+            char.equipment.jutsu.forEach((id,i)=>{if(!id)return;const rid=id.startsWith('cv_')?id.substring(3):id;const item=findJutsu(rid)||findSkill(rid);if(item)applyMechanics(item,char.jutsuChoices,i);});
+
+            /* Collect penalties */
+            (char.equipment.eq||[]).forEach(item=>{if(!item.id)return;const f=findEq(item.id);if(!f)return;if(item.inUse)addPenalty(f.useModifiers,'useModifiers',f.tags,f.name);if(!item.storage)addPenalty(f.carryModifiers,'carryModifiers',f.tags,f.name);});
+            bodyPartKeys.forEach(pk=>{char.bodyParts[pk].armors.forEach(a=>{if(!a.id||!a.equipped)return;const arm=findArmor(a.id);if(!arm)return;addPenalty(arm.armorModifiers,'armorModifiers',arm.tags,arm.name);});});
+
+            /* Apply penalties with ignore filtering */
+            penaltyBucket.forEach(p=>{const ignored=ignoreRules.some(r=>r.penaltyType===p._pType&&(!r.penaltyTag||p._sTags.includes(r.penaltyTag)));if(!ignored){if(p.type==='add'){sums[p.stat]=(sums[p.stat]||0)+Number(p.value);if(!details[p.stat])details[p.stat]=[];details[p.stat].push(`${p._sName}惩罚(${p.value>0?'+':''}${p.value})`);}if(p.type==='flag'){flags[p.stat]=true;}}});
+
+            return {sums,details,flags,disableMask};
+        });
+
+        const gm=(s)=>modifiers.value.sums[s]||0;
+        const gmSet=(s)=>{const k='__set_'+s;return modifiers.value.sums[k]!==undefined?modifiers.value.sums[k]:null;};
+        const isDisabled=(s)=>!!modifiers.value.disableMask[s];
+        const gd=(s)=>{const d=modifiers.value.details[s];return d&&d.length?'加成: '+d.join(' / '):''};
+
+        const adjK=computed(()=>Math.max(1,char.stats.karate+gm('空手道')));
+        const adjN=computed(()=>Math.max(1,char.stats.neuro+gm('脑神经')));
+        const adjS=computed(()=>Math.max(1,char.stats.skill+gm('本领')));
+
+        /* calcSlotOcc: only equipment + augmentation occupied (NOT skill/jutsu slots) */
+        const calcSlotOcc=computed(()=>{
+            let o=0;
+            (char.equipment.eq||[]).forEach(item=>{if(!item.id||item.storage)return;const f=findEq(item.id);if(f&&f.occupied)o+=Number(f.occupied);});
+            bodyPartKeys.forEach(pk=>{const bp=char.bodyParts[pk];if(!bp.augId)return;const aug=findAug(bp.augId);if(aug&&aug.occupied)o+=Number(aug.occupied);(bp.expansions||[]).forEach(eid=>{if(!eid)return;const exp=findAug(eid);if(exp&&exp.occupied)o+=Number(exp.occupied);});});
+            return o;
+        });
+
+        const calc = computed(()=>{
+            const hp=Math.max(1,adjK.value+gm('体力'));
+            const mp=adjN.value+gm('精神力')+cyberPenalty.value;
+            const legRaw=Math.ceil(Math.max(char.stats.karate,char.stats.skill)/2);
+            const leg=Math.min(10,Math.max(1,legRaw+gm('脚力')));
+            let ad=4+gm('侧翻难易度'); if(ad<2)ad=2; if(ad>7)ad=7;
+            const dm={2:'K',3:'E',4:'N',5:'H',6:'UH',7:'UH2'};
+            let adL=modifiers.value.flags['不可侧翻']?'-':(dm[ad]||'N');
+            return {hp,mp,leg,adL,melee:Math.max(0,adjK.value+gm('近战')),shoot:Math.max(0,adjS.value+gm('射击')),init:Math.max(0,adjN.value+gm('先攻')),cyber:Math.max(0,adjN.value+gm('电脑')),evade:Math.max(0,Math.max(adjK.value,adjN.value,adjS.value)+gm('回避')),precise:Math.max(0,adjS.value+gm('精密')),acro:Math.max(0,adjS.value+gm('侧翻')),activ:Math.max(0,adjN.value+char.stats.jutsu+gm('发动')),emEvd:Math.max(0,gm('紧急回避骰子')),adapt:Math.max(0,5-calcSlotOcc.value+gm('适应骰子'))};
+        });
+
+        /* Display value: if disabled show '-', else show computed value */
+        const dv=(label,raw)=>isDisabled(label)?'-':raw;
+
+        const calcRows = computed(()=>{
+            const c=calc.value;
+            const mkNote=(stat,extra)=>{const d=gd(stat);return [d,extra].filter(x=>x).join(' | ');};
+            const cpNote=cyberPenalty.value?`Cyberne惩罚(${cyberPenalty.value})`:null;
+            return [
+                {label:'体力',val:dv('体力',c.hp),note:mkNote('体力',gm('空手道')?`空手道修正(${gm('空手道')>0?'+':''}${gm('空手道')})`:null)},
+                {label:'精神力',val:dv('精神力',c.mp),note:mkNote('精神力',[gm('脑神经')?`脑神经修正(${gm('脑神经')>0?'+':''}${gm('脑神经')})`:null,cpNote].filter(x=>x).join(' | '))},
+                {label:'脚力',val:dv('脚力',`${c.leg} / ${c.adL}`),note:mkNote('脚力','上限10')},
+                {label:'近战',val:dv('近战',c.melee),cls:'text-orange-300',note:mkNote('近战',gm('空手道')?'含空手道修正':null)},
+                {label:'射击',val:dv('射击',c.shoot),cls:'text-orange-300',note:mkNote('射击',gm('本领')?'含本领修正':null)},
+                {label:'先攻',val:dv('先攻',c.init),cls:'text-orange-300',note:mkNote('先攻',gm('脑神经')?'含脑神经修正':null)},
+                {label:'电脑',val:dv('电脑',c.cyber),cls:'text-orange-300',note:mkNote('电脑',gm('脑神经')?'含脑神经修正':null)},
+                {label:'回避',val:dv('回避',c.evade),cls:'text-orange-300',note:mkNote('回避',(gm('空手道')||gm('本领')||gm('脑神经'))?'含属性修正':null)},
+                {label:'精密',val:dv('精密',c.precise),cls:'text-orange-300',note:mkNote('精密',gm('本领')?'含本领修正':null)},
+                {label:'侧翻',val:dv('侧翻',c.acro),cls:'text-orange-300',note:mkNote('侧翻',gm('本领')?'含本领修正':null)},
+                {label:'发动',val:dv('发动',c.activ),cls:'text-orange-300',note:mkNote('发动',gm('脑神经')?'含脑神经修正':null)},
+                {label:'紧急回避骰子',val:dv('紧急回避骰子','+'+c.emEvd),cls:'text-blue-300',note:mkNote('紧急回避骰子',null)},
+                {label:'适应骰子',val:dv('适应骰子',c.adapt),cls:'text-blue-300',note:calcSlotOcc.value?`-${calcSlotOcc.value}槽位占用`:''}
+            ];
+        });
+
+        /* === GROUPED DROPDOWNS with condition checking === */
+        const filteredJutsuGroups = computed(()=>{
+            const map={};const sys=char.jutsuSystem;
+            (db.value.skills.jutsuSlot||[]).forEach(slot=>{
+                if(sys&&slot.system!==sys)return;
+                const sysObj=(db.value.skills.jutsuSystem||[]).find(s=>s.id===slot.system);
+                const gName=sysObj?sysObj.name:'其他';
+                if(!map[gName])map[gName]=[];
+                map[gName].push({...slot, _condFail:!evalAllConds(slot.conditions)});
+            });
+            return map;
+        });
+        const filteredSkillGroups = computed(()=>{
+            const map={};const sys=char.jutsuSystem;
+            (db.value.skills.skillSlot||[]).forEach(item=>{
+                if(item.isJutsuSkill){if(sys&&item.boundSystem&&item.boundSystem!==sys)return;if(!sys&&item.boundSystem)return;}
+                const gName=item.catalogue||'通用';
+                if(!map[gName])map[gName]=[];
+                map[gName].push({...item, _condFail:!evalAllConds(item.conditions)});
+            });
+            return map;
+        });
+        const memoryGroups = computed(()=>{const map={};(db.value.skills.memorySlot||[]).forEach(item=>{const g=item.catalogue||'通用';if(!map[g])map[g]=[];map[g].push(item);});return map;});
+
+        watch(()=>char.jutsuSystem,(nv,ov)=>{if(isLoading)return;if(ov&&ov!==nv){char.equipment.jutsu=[];char.equipment.skill=char.equipment.skill.filter(id=>{if(!id)return false;const item=findSkill(id);if(item&&item.isJutsuSkill&&item.boundSystem&&item.boundSystem!==nv)return false;return true;});}});
+
+        /* === OUTPUT TEXT === */
+        const getName=(id,list)=>{const h=(list||[]).find(x=>x.id===id);return h?h.name:'';};
+        const fmtSlotLines=(label,names)=>{if(!names.length)return label+'：';const pad='　'.repeat(label.length+1);return names.map((n,i)=>i===0?`${label}：${n}`:`${pad}${n}`).join('\n');};
+
+        const outputText = computed(()=>{
+            const c=char,s=calc.value;
+            const affName=getName(c.affiliation,db.value.backgrounds.affiliation);
+            let infoLine = c.dkk===0&&c.karmaGood?`名声：${c.fame}　所属：${affName}　【业：善】`:`名声：${c.fame}　所属：${affName}　DKK：${c.dkk}`;
+
+            const relicNames=(c.equipment.relic||[]).map(item=>{if(!item.id)return '';const n=getName(item.id,db.value.equipments.relic);return n?(item.unequipped?n+'[未装备]':n):'';}).filter(x=>x);
+            const eqNames=[]; if(c.equipment.unarmedActive)eqNames.push('徒手/手里剑[使用]'); (c.equipment.eq||[]).forEach(item=>{if(!item.id)return;const n=getName(item.id,db.value.equipments.equipment);if(!n)return;let tag=item.inUse?'[使用]':item.storage?'[仓库]':'';eqNames.push(n+tag);});
+            const armorNames=[],augNames=[];
+            bodyPartKeys.forEach(pk=>{const bp=c.bodyParts[pk];bp.armors.forEach(a=>{if(!a.id)return;const armorItem=findArmor(a.id);if(armorItem){const stateMsg=(a.equipped&&bp.augId)?'[被覆盖]':(a.equipped?'':'[未装备]');armorNames.push(armorItem.name+stateMsg);}});if(bp.augId){const augItem=findAug(bp.augId);if(augItem){augNames.push(augPrefix(augItem)+augItem.name);(bp.expansions||[]).forEach(eid=>{if(!eid)return;const exp=findAug(eid);if(exp)augNames.push(augPrefix(exp)+exp.name);});}}});
+
+            const skillLines=[];
+            (c.equipment.skill||[]).forEach((id,i)=>{
+                const item=findSkill(id); if(!item)return;
+                skillLines.push(skillPrefix(item)+item.name);
+                const choices=char.skillChoices[i]||[];
+                item.mechanics?.forEach(mech=>{if(mech.type!=='choice'||!evalAllConds(mech.conditions))return;mech.options?.forEach(opt=>{if(choices.includes(opt.id))skillLines.push('　·'+opt.name);});});
+            });
+            forcedSkillItems.value.forEach(fs=>{
+                skillLines.push(skillPrefix(fs)+fs.name);
+                const choices=char.skillChoices[fs.id]||[];
+                fs.mechanics?.forEach(mech=>{if(mech.type!=='choice'||!evalAllConds(mech.conditions))return;mech.options?.forEach(opt=>{if(choices.includes(opt.id))skillLines.push('　·'+opt.name);});});
+            });
+
+            const jutsuLines=[];
+            (c.equipment.jutsu||[]).forEach((id,i)=>{
+                if(!id)return;
+                const rid=id.startsWith('cv_')?id.substring(3):id;
+                const item=findJutsu(rid)||findSkill(rid);
+                if(!item)return;
+                const cv=convertedToJutsu.value.find(x=>x.id===rid);
+                const prefix = cv ? cv.targetPrefix : jutsuPrefix(item);
+                jutsuLines.push(prefix+item.name);
+                const choices=char.jutsuChoices[i]||[];
+                item.mechanics?.forEach(mech=>{if(mech.type!=='choice'||!evalAllConds(mech.conditions))return;mech.options?.forEach(opt=>{if(choices.includes(opt.id))jutsuLines.push('　·'+opt.name);});});
+            });
+            forcedJutsuItems.value.forEach(fj=>{jutsuLines.push(jutsuPrefix(fj)+fj.name);});
+
+            const memNames=(c.equipment.memory||[]).map(id=>getName(id,db.value.skills.memorySlot)).filter(x=>x);
+
+            let eqBlock=[fmtSlotLines('圣遗物',relicNames),fmtSlotLines('装备',eqNames),fmtSlotLines('防具',armorNames),fmtSlotLines('改造',augNames),fmtSlotLines('技能槽',skillLines),fmtSlotLines('术槽',jutsuLines),fmtSlotLines('记忆槽',memNames)].join('\n');
+            const fNames=c.friendships.filter(x=>x.name.trim()).map(x=>`${x.name} lv${x.lv}`);
+            eqBlock+='\n'+fmtSlotLines('友情',fNames)+'\n出身：'+getName(c.origin,db.value.backgrounds.origin);
+
+            /* Apply disable mask to output values */
+            const ohp=dv('体力',s.hp), omp=dv('精神力',s.mp), oleg=dv('脚力',s.leg), oadL=dv('脚力',s.adL);
+            const omel=dv('近战',s.melee),osht=dv('射击',s.shoot),oinit=dv('先攻',s.init),ocyb=dv('电脑',s.cyber);
+            const oevd=dv('回避',s.evade),oprec=dv('精密',s.precise),oacr=dv('侧翻',s.acro),oact=dv('发动',s.activ);
+            const oemev=dv('紧急回避骰子',s.emEvd),oadapt=dv('适应骰子',s.adapt);
+
+            return `"${c.name}"◆（类别：忍者）\n${infoLine}\n空手道　${c.stats.karate}　体力　　${ohp}\n脑神经　${c.stats.neuro}　精神力　${omp}\n本领　　${c.stats.skill}　脚力　　${oleg}/${oadL}\n术　　　${c.stats.jutsu}　万札　　${c.manza}\n近战/射击/先攻/电脑　　${omel}/${osht}/${oinit}/${ocyb}\n回避/精密/侧翻/发动　　${oevd}/${oprec}/${oacr}/${oact}\n　　　 紧急回避骰子　　${oemev}\n　　　　　 适应骰子　　${oadapt}\n◇装备与特殊注意事项\n${eqBlock}\n背景：◆忍◆忍者名鉴「"${c.name}"」◆杀◆\n${c.background}`;
+        });
+
+        /* === SAVE/LOAD === */
+        const refreshPreviews=()=>{for(let i=0;i<50;i++){const raw=localStorage.getItem(`ninja_save_${i}`);if(raw){try{const d=JSON.parse(raw);slotPreviews[i]={name:d.name||'',image:d.image||''};}catch(e){slotPreviews[i]={name:'',image:''};}}else{slotPreviews[i]={name:'',image:''};}}};
+        const saveData=()=>{localStorage.setItem(`ninja_save_${currentSlot.value}`,JSON.stringify(char));slotPreviews[currentSlot.value]={name:char.name,image:char.image||''};flash("SAVED");};
+
+        const migrateCharData=(d)=>{
+            if(!d.equipment)d.equipment=blankChar().equipment;
+            if(d.equipment.relic&&d.equipment.relic.length>0&&typeof d.equipment.relic[0]==='string')d.equipment.relic=d.equipment.relic.map(id=>({id:id||'',unequipped:false}));
+            if(d.equipment.eq&&d.equipment.eq.length>0){if(typeof d.equipment.eq[0]==='string')d.equipment.eq=d.equipment.eq.map(id=>({id:id||'',inUse:false,storage:false}));else d.equipment.eq.forEach(item=>{delete item.unequipped;if(item.inUse===undefined)item.inUse=false;if(item.storage===undefined)item.storage=false;});}
+            if(d.equipment.unarmedActive===undefined)d.equipment.unarmedActive=true;
+            if(!d.equipment.relic)d.equipment.relic=[]; if(!d.equipment.eq)d.equipment.eq=[];
+            if(!d.equipment.skill)d.equipment.skill=[]; if(!d.equipment.jutsu)d.equipment.jutsu=[]; if(!d.equipment.memory)d.equipment.memory=[];
+            delete d.equipment.armor; delete d.equipment.aug;
+            if(!d.bodyParts) d.bodyParts=blankBodyParts();
+            bodyPartKeys.forEach(pk=>{
+                const pkObj = d.bodyParts[pk];
+                if(!pkObj) { d.bodyParts[pk] = {augId:'', expansions:[], armors:[]}; }
+                else {
+                    if(pkObj.expansions===undefined) pkObj.expansions=[];
+                    if(pkObj.itemId !== undefined) {
+                         const oldId = pkObj.itemId;
+                         pkObj.augId=''; pkObj.armors=[];
+                         if(oldId) {
+                             if(db.value.equipments.augmentation?.some(a=>a.id===oldId)) pkObj.augId = oldId;
+                             else if(db.value.equipments.armor?.some(a=>a.id===oldId)) pkObj.armors.push({id:oldId, equipped: !pkObj.unequipped});
+                         }
+                         delete pkObj.itemId; delete pkObj.unequipped;
+                    }
+                }
+            });
+            if(!d.friendships)d.friendships=[];
+            if(d.noLimitMode===undefined)d.noLimitMode=false;
+        };
+
+        const loadData=()=>{isLoading=true;const raw=localStorage.getItem(`ninja_save_${currentSlot.value}`);if(raw){try{const d=JSON.parse(raw);migrateCharData(d);Object.assign(char,d);}catch(e){Object.assign(char,blankChar());}}else{Object.assign(char,blankChar());}nextTick(()=>{isLoading=false;});};
+        const selectSlot=(idx)=>{saveData();currentSlot.value=idx;loadData();showSaveMenu.value=false;};
+        const deleteSlot=(idx)=>{if(!confirm(`确认删除存档 ${idx+1}?`))return;localStorage.removeItem(`ninja_save_${idx}`);slotPreviews[idx]={name:'',image:''};if(currentSlot.value===idx)Object.assign(char,blankChar());flash("DELETED");};
+        const flash=(m)=>{saveMsg.value=m;setTimeout(()=>{saveMsg.value='';},1500);};
+
+        const migrateDbData=(data)=>{
+            if(!data.backgrounds)data.backgrounds={affiliation:[],origin:[]};
+            if(!data.equipments)data.equipments={relic:[],equipment:[],armor:[],augmentation:[]};
+            if(!data.skills)data.skills={skillSlot:[],jutsuSystem:[],jutsuSlot:[],memorySlot:[]};
+            (data.equipments.equipment||[]).forEach(i=>{if(!i.catalogue)i.catalogue='';if(!i.tags)i.tags=[];if(!i.useModifiers)i.useModifiers=[];if(!i.carryModifiers)i.carryModifiers=[];});
+            (data.equipments.armor||[]).forEach(i=>{if(!i.catalogue)i.catalogue='';if(!i.tags)i.tags=[];if(!i.armorModifiers)i.armorModifiers=[];});
+            (data.equipments.augmentation||[]).forEach(i=>{if(!i.parts){i.parts={};if(i.part)i.parts[i.part]=i.augSize||0;delete i.part;delete i.augSize;}if(i.augType===undefined)i.augType='';if(i.isExpansion===undefined)i.isExpansion=false;});
+            (data.skills.skillSlot||[]).forEach(i=>{if(!i.catalogue)i.catalogue='';if(i.isJutsuSkill===undefined)i.isJutsuSkill=false;if(!i.boundSystem)i.boundSystem='';if(!i.tags)i.tags=[];if(i.occupied===undefined)i.occupied=0;if(i.jutsuGrade===undefined)i.jutsuGrade='';if(i.repeatable===undefined)i.repeatable=false;if(!i.mechanics)i.mechanics=[];
+                (i.mechanics||[]).forEach(m=>{if(m.type==='growth'&&m.growthModifiers){m.growthModifiers.forEach(gm=>{if(gm.modType===undefined)gm.modType='add';if(gm.valType===undefined)gm.valType='stat';if(gm.fixedValue===undefined)gm.fixedValue=0;});}});
+            });
+            (data.skills.jutsuSlot||[]).forEach(i=>{if(i.grade===undefined)i.grade='';if(i.repeatable===undefined)i.repeatable=false;if(!i.mechanics)i.mechanics=[];
+                (i.mechanics||[]).forEach(m=>{if(m.type==='growth'&&m.growthModifiers){m.growthModifiers.forEach(gm=>{if(gm.modType===undefined)gm.modType='add';if(gm.valType===undefined)gm.valType='stat';if(gm.fixedValue===undefined)gm.fixedValue=0;});}});
+            });
+            (data.skills.memorySlot||[]).forEach(i=>{if(!i.catalogue)i.catalogue='';if(i.repeatable===undefined)i.repeatable=false;});
+        };
+
+        const fetchDB=async()=>{try{const res=await fetch('./njslyer_trpg_db.json');if(res.ok){const p=await res.json();migrateDbData(p);db.value=p;localStorage.setItem('ninja_db',JSON.stringify(p));flash("DB已同步");nextTick(()=>{checkAndClearUnmet();});}else{flash("DB同步失敗");}}catch(err){console.error(err);flash("資料庫讀取失敗");}};
+        const downloadTXT=()=>{const blob=new Blob([outputText.value],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`NinjaCard_${char.name}.txt`;a.click();};
+        const copyOutput=async()=>{try{await navigator.clipboard.writeText(outputText.value);flash("COPIED");}catch(e){alert("复制失败");}};
+        const handleImage=(e)=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=ev=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=50;canvas.height=50;const ctx=canvas.getContext('2d');const min=Math.min(img.width,img.height);ctx.drawImage(img,(img.width-min)/2,(img.height-min)/2,min,min,0,0,50,50);char.image=canvas.toDataURL('image/jpeg',0.8);};img.src=ev.target.result;};r.readAsDataURL(f);};
+
+        let saveTimer=null;
+        watch(()=>JSON.stringify(char),()=>{if(isLoading)return;clearTimeout(saveTimer);saveTimer=setTimeout(()=>{localStorage.setItem(`ninja_save_${currentSlot.value}`,JSON.stringify(char));slotPreviews[currentSlot.value]={name:char.name,image:char.image||''};},500);});
+
+        const savedDb=localStorage.getItem('ninja_db');
+        if(savedDb){try{const p=JSON.parse(savedDb);migrateDbData(p);db.value=p;}catch(e){}}
+        fetchDB();
+        refreshPreviews();
+        setTimeout(()=>loadData(),50);
+
+        return {
+            db,char,currentSlot,showSaveMenu,saveMsg,slotPreviews,
+            bodyPartKeys,partLabels,
+            filteredJutsuGroups,filteredSkillGroups,memoryGroups,
+            relicOptions,eqGroups,
+            calcRows,outputText,calcSlotOcc,
+            totalImplant,maxImplant,cyberPenalty,cyberWarnings,
+            statTotal,
+            skillSlotMax,skillSlotCount,skillSlotOver,
+            memorySlotMax,memorySlotCount,memorySlotOver,
+            jutsuSlotOver,jutsuSlotDesc,
+            forcedSkillItems,forcedJutsuItems,convertedToJutsu,
+            getPartLock,getArmorForPart,getArmorGroupsForPart,getAugForPart,isAugTypeConflict,
+            isArmorInPart,isAugInPart,getMainAugPts,getExpPtsTotal,
+            getExpansionsForPart,isExpOverLimit,onAugChange,onArmorEquipChange,clearBodyPart,
+            augPrefixStr,skillPrefixStr,jutsuPrefixStr,onEqUse,onEqStorageChange,removeEq,
+            getActiveChoices,getActiveChoicesForSlot,isChoiceSelected,toggleChoice,
+            getGrowthNotes,getGrowthNotesForSlot,isSlotTaken,
+            selectSlot,deleteSlot,saveData,loadData,
+            fetchDB,downloadTXT,copyOutput,handleImage,flash
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>

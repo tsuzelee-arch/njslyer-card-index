@@ -1,0 +1,591 @@
+{
+  "backgrounds": {
+    "affiliation": [],
+    "origin": [
+      {
+        "id": "ori_rme13gp22",
+        "name": "bio忍者",
+        "modifiers": [],
+        "conditions": []
+      }
+    ]
+  },
+  "equipments": {
+    "relic": [],
+    "equipment": [
+      {
+        "id": "equ_x9lnxipck",
+        "name": "新条目",
+        "occupied": 0,
+        "modifiers": [
+          {
+            "stat": "空手道",
+            "value": 1,
+            "type": "add"
+          }
+        ],
+        "conditions": [
+          {
+            "target": "STAT_空手道",
+            "operator": ">=",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "id": "equ_8pa1i5w18",
+        "name": "新条目",
+        "occupied": 0,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "equ_pz0ggcfpx",
+        "name": "新条目",
+        "occupied": 0,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "equ_j2e74sa98",
+        "name": "新条目",
+        "occupied": 0,
+        "modifiers": [],
+        "conditions": []
+      }
+    ],
+    "armor": [
+      {
+        "id": "arm_d5lnkchcs",
+        "name": "1",
+        "part": "头部",
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "arm_0oqxmrrn6",
+        "name": "新条目",
+        "part": "",
+        "modifiers": [
+          {
+            "stat": "空手道",
+            "value": 1,
+            "type": "add"
+          }
+        ],
+        "conditions": [
+          {
+            "target": "STAT_植入点数(总)",
+            "operator": ">=",
+            "value": 1
+          }
+        ]
+      }
+    ],
+    "augmentation": [
+      {
+        "id": "aug_bq07rphv0",
+        "name": "头",
+        "parts": {
+          "头部": 2
+        },
+        "occupied": 0,
+        "augType": "机改",
+        "isExpansion": false,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "aug_1hnuycqc4",
+        "name": "手",
+        "parts": {
+          "臂部": 1
+        },
+        "occupied": 0,
+        "augType": "机改",
+        "isExpansion": false,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "aug_a055r92gw",
+        "name": "嗜酒如命",
+        "parts": {
+          "身体": 1
+        },
+        "occupied": 0,
+        "augType": "机改",
+        "isExpansion": false,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "aug_6lbvi9p9z",
+        "name": "232",
+        "parts": {
+          "脚部": 1
+        },
+        "occupied": 0,
+        "augType": "机改",
+        "isExpansion": false,
+        "modifiers": [],
+        "conditions": []
+      },
+      {
+        "id": "aug_sm7vx7moy",
+        "name": "新条目",
+        "parts": {
+          "头部": 2
+        },
+        "occupied": "",
+        "augType": "机改",
+        "isExpansion": true,
+        "modifiers": [],
+        "conditions": []
+      }
+    ]
+  },
+  "skills": {
+    "skillSlot": [
+      {
+        "id": "ski_ueeh90zvt",
+        "name": "greater",
+        "occupied": 2,
+        "catalogue": "soul技能",
+        "isJutsuSkill": false,
+        "boundSystem": "",
+        "jutsuGrade": "",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [
+          {
+            "stat": "空手道",
+            "value": 1,
+            "type": "add"
+          }
+        ],
+        "conditions": [
+          {
+            "target": "STAT_术",
+            "operator": ">=",
+            "value": 5
+          },
+          {
+            "target": "STAT_植入点数(总)",
+            "operator": "<=",
+            "value": 8
+          },
+          {
+            "target": "TAG_出身",
+            "operator": "===",
+            "value": "ori_rme13gp22",
+            "qty": 1
+          }
+        ],
+        "mechanics": [
+          {
+            "type": "growth",
+            "conditions": [],
+            "growthModifiers": [
+              {
+                "stat": "精神力",
+                "baseStat": "术",
+                "multiplier": 1,
+                "type": "add",
+                "modType": "add",
+                "valType": "stat",
+                "fixedValue": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ski_7pkfxk8v3",
+        "name": "arch",
+        "occupied": 2,
+        "catalogue": "soul技能",
+        "isJutsuSkill": false,
+        "boundSystem": "",
+        "jutsuGrade": "",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [],
+        "conditions": [
+          {
+            "target": "TAG_技能槽",
+            "operator": "===",
+            "value": "ski_ueeh90zvt",
+            "qty": 1
+          },
+          {
+            "target": "STAT_植入点数(总)",
+            "operator": "<=",
+            "value": 3
+          }
+        ],
+        "mechanics": [
+          {
+            "type": "growth",
+            "conditions": [
+              {
+                "target": "STAT_术",
+                "operator": ">=",
+                "value": 7
+              }
+            ],
+            "growthModifiers": [
+              {
+                "stat": "体力",
+                "baseStat": "术",
+                "multiplier": 1,
+                "type": "add",
+                "modType": "add",
+                "valType": "stat",
+                "fixedValue": 0
+              }
+            ]
+          },
+          {
+            "type": "convert",
+            "conditions": [
+              {
+                "target": "STAT_植入点数(总)",
+                "operator": "<=",
+                "value": 0
+              }
+            ],
+            "sourceSlotType": "skill",
+            "sourceTags": [
+              "★"
+            ],
+            "sourceOccupied": 1,
+            "targetSlotType": "jutsu",
+            "targetTags": [
+              "★"
+            ],
+            "limit": 0
+          },
+          {
+            "type": "convert",
+            "conditions": [
+              {
+                "target": "STAT_植入点数(总)",
+                "operator": "<=",
+                "value": 0
+              }
+            ],
+            "sourceSlotType": "skill",
+            "sourceTags": [
+              "★"
+            ],
+            "sourceOccupied": 2,
+            "targetSlotType": "jutsu",
+            "targetTags": [
+              "★★"
+            ],
+            "limit": 0
+          },
+          {
+            "type": "convert",
+            "conditions": [
+              {
+                "target": "STAT_植入点数(总)",
+                "operator": "<=",
+                "value": 0
+              }
+            ],
+            "sourceSlotType": "skill",
+            "sourceTags": [
+              "★★★"
+            ],
+            "sourceOccupied": 1,
+            "targetSlotType": "jutsu",
+            "targetTags": [
+              "★★★"
+            ],
+            "limit": 1
+          }
+        ]
+      },
+      {
+        "id": "ski_5vk4eqodp",
+        "name": "bio忍者",
+        "occupied": 1,
+        "catalogue": "bio",
+        "isJutsuSkill": false,
+        "boundSystem": "",
+        "jutsuGrade": "",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [
+          {
+            "stat": "体力",
+            "value": 3,
+            "type": "add"
+          }
+        ],
+        "conditions": [
+          {
+            "target": "STAT_植入点数(bio)",
+            "operator": ">=",
+            "value": 5
+          }
+        ],
+        "mechanics": [
+          {
+            "type": "forced",
+            "conditions": [
+              {
+                "target": "STAT_植入点数(bio)",
+                "operator": ">=",
+                "value": 6
+              }
+            ]
+          },
+          {
+            "type": "forced",
+            "conditions": [
+              {
+                "target": "TAG_出身",
+                "operator": "===",
+                "value": "ori_rme13gp22",
+                "qty": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ski_pfu8nsgq2",
+        "name": "重改造",
+        "occupied": 1,
+        "catalogue": "机改",
+        "isJutsuSkill": false,
+        "boundSystem": "",
+        "jutsuGrade": "",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [
+          {
+            "stat": "体力",
+            "value": 3,
+            "type": "add"
+          }
+        ],
+        "conditions": [
+          {
+            "target": "STAT_植入点数(机改)",
+            "operator": ">=",
+            "value": 5
+          }
+        ],
+        "mechanics": [
+          {
+            "type": "forced",
+            "conditions": [
+              {
+                "target": "STAT_植入点数(机改)",
+                "operator": ">=",
+                "value": 6
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ski_5kgxeq9kp",
+        "name": "忍者soul之暗",
+        "occupied": 1,
+        "catalogue": "",
+        "isJutsuSkill": false,
+        "boundSystem": "",
+        "jutsuGrade": "",
+        "repeatable": true,
+        "tags": [],
+        "modifiers": [
+          {
+            "stat": "射击",
+            "value": 1,
+            "type": "add"
+          },
+          {
+            "stat": "近战",
+            "value": 1,
+            "type": "add"
+          },
+          {
+            "stat": "体力",
+            "value": 1,
+            "type": "add"
+          },
+          {
+            "stat": "发动",
+            "value": 1,
+            "type": "add"
+          }
+        ],
+        "conditions": [],
+        "mechanics": []
+      },
+      {
+        "id": "ski_ohiudj5dn",
+        "name": "装束",
+        "occupied": 1,
+        "catalogue": "",
+        "isJutsuSkill": true,
+        "boundSystem": "",
+        "jutsuGrade": "★★★",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [],
+        "conditions": [
+          {
+            "target": "STAT_术",
+            "operator": ">=",
+            "value": 7
+          },
+          {
+            "target": "STAT_植入点数(总)",
+            "operator": "<=",
+            "value": 0
+          }
+        ],
+        "mechanics": [
+          {
+            "type": "growth",
+            "conditions": [
+              {
+                "target": "TAG_部位全防具",
+                "operator": ">=",
+                "value": 1
+              }
+            ],
+            "growthModifiers": [
+              {
+                "stat": "回避",
+                "baseStat": "空手道",
+                "multiplier": 1,
+                "type": "add",
+                "modType": "add",
+                "valType": "stat",
+                "fixedValue": 0
+              }
+            ]
+          },
+          {
+            "type": "choice",
+            "conditions": [
+              {
+                "target": "TAG_部位全防具",
+                "operator": ">=",
+                "value": 1
+              }
+            ],
+            "maxChoices": 1,
+            "options": [
+              {
+                "id": "ski_kmjdljaai",
+                "name": "新选项",
+                "modifiers": [
+                  {
+                    "stat": "精密",
+                    "value": 1,
+                    "type": "add"
+                  }
+                ]
+              },
+              {
+                "id": "ski_6hzn5wfwp",
+                "name": "新选项",
+                "modifiers": [
+                  {
+                    "stat": "脑神经",
+                    "value": 1,
+                    "type": "add"
+                  }
+                ]
+              },
+              {
+                "id": "ski_f8p0pb74j",
+                "name": "新选项",
+                "modifiers": [
+                  {
+                    "stat": "本领",
+                    "value": 1,
+                    "type": "add"
+                  }
+                ]
+              },
+              {
+                "id": "ski_0zysxi81z",
+                "name": "新选项",
+                "modifiers": [
+                  {
+                    "stat": "术",
+                    "value": 1,
+                    "type": "add"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ski_bcne2qz95",
+        "name": "牙刷",
+        "occupied": 2,
+        "catalogue": "",
+        "isJutsuSkill": true,
+        "boundSystem": "",
+        "jutsuGrade": "★",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [],
+        "conditions": [],
+        "mechanics": []
+      },
+      {
+        "id": "ski_2pn87w4a0",
+        "name": "1",
+        "occupied": 0,
+        "catalogue": "",
+        "isJutsuSkill": true,
+        "boundSystem": "jut_z9i4dyph9",
+        "jutsuGrade": "★",
+        "repeatable": false,
+        "tags": [],
+        "modifiers": [],
+        "conditions": [],
+        "mechanics": []
+      }
+    ],
+    "jutsuSystem": [
+      {
+        "id": "jut_z9i4dyph9",
+        "name": "火"
+      }
+    ],
+    "jutsuSlot": [
+      {
+        "id": "jut_lwkqjn7kb",
+        "name": "火遁",
+        "system": "jut_z9i4dyph9",
+        "grade": "☆",
+        "repeatable": false,
+        "modifiers": [],
+        "conditions": [],
+        "mechanics": []
+      }
+    ],
+    "memorySlot": [
+      {
+        "id": "mem_3qjh17g8o",
+        "name": "新条目",
+        "catalogue": "",
+        "repeatable": false
+      }
+    ]
+  }
+}
